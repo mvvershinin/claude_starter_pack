@@ -1,0 +1,79 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npx *)",
+      "Bash(composer *)",
+      "Bash(php artisan *)",
+      "Bash(chmod *)",
+      "Bash(find *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(git checkout*)",
+      "Bash(git merge*)",
+      "Bash(docker compose exec*)",
+      "Bash(docker compose logs*)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose build*)",
+      "Bash(docker compose up*)",
+      "Bash(curl *)",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "mcp__sequential-thinking__sequentialthinking",
+      "WebSearch",
+      "Skill(update-config)"
+    ],
+    "deny": [
+      "Bash(docker compose down -v*)",
+      "Bash(rm -rf *)"
+    ],
+    "ask": [
+      "Bash(ssh *)",
+      "Bash(git push*)",
+      "Bash(docker compose down*)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/on-every-message.sh",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/generate-wiki.sh",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/check-critic.sh",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}
