@@ -95,9 +95,11 @@ In code and in commits it is **FORBIDDEN** to add:
 14. **A NUMBER IS CHECKED ON A KNOWN QUANTITY BEFORE IT BECOMES A CONCLUSION** —
     a method that has never been run on a case known to exist produces a confident
     wrong number. Three cheap checks: the parts must add up to the measured whole;
-    a search that returned zero must first be able to find one; and **both sides of
-    a comparison must be in the same unit** — characters against tokens, or a one-off
-    volume against a cumulative one, makes the check lie in the reassuring direction.
+    the method must be run where the answer is known — a search that returned zero must
+    first find one, and **a tool that returned a big number must first return zero at zero
+    effect**, or it is showing its own breakage as a finding; and **both sides of a
+    comparison must be in the same unit** — characters against tokens, or a one-off volume
+    against a cumulative one, makes the check lie in the reassuring direction.
     (`PITFALLS.md` — the opening rule, §4, §5)
 
 ---

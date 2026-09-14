@@ -32,8 +32,13 @@ It will miss any error that is merely several-fold.
 Stricter, per individual session, is not possible: after a context compaction the cumulative
 output legitimately exceeds the peak.
 
-The second check, which catches the rest: **run the method on a case that is known to exist.**
-If a search for something returns zero — first prove it is capable of finding one.
+The second check, which catches the rest: **run the method on a case where you already know
+the answer.** It has two directions, and both are needed:
+
+- If a search returns **zero** — first prove it is capable of finding one.
+- If a tool returns a **big number** — first prove it returns zero when there is nothing to
+  find. Run it at zero effect, as a control. A tool that has never been run that way shows
+  you its own breakage and you read it as a finding (§5).
 
 ### The third check: watch the units on BOTH sides
 
@@ -199,6 +204,24 @@ looked like a hole in the hook.
 
 **The same class of error as the whole of §4: corrupted measurement conditions are passed
 off as the system's behaviour.** Build the input with `json.dumps`, not with `printf`.
+
+### The control run at zero effect, which costs twenty-one seconds
+
+A second case of the same class, and the sharpest one. A tool was built to find out how much
+of the suite depends on the calendar: substitute `datetime` and `date` in the project's
+modules with subclasses whose `now()` is shifted. It produced **488 failures** — a picture of
+catastrophe.
+
+The control run of the same tool, with the shift set to **zero days**, produced **485
+failures**. So 485 of the 488 came from the class substitution, not from the shift in time:
+a `datetime` subclass breaks type comparisons, `dataclass`, and everything that looks at
+`type(...)`. The real signal was **three checks out of 488**. A report saying "half the suite
+rests on the calendar" would have been wrong by roughly the ratio by which the noise exceeded
+the signal.
+
+**The rule: a tool that has not been run at zero effect is showing you its own breakage and
+calling it a finding.** The control here cost a single run — twenty-one seconds. Run it
+before you believe the number, not after someone disputes it.
 
 ---
 
