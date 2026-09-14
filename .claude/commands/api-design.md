@@ -1,21 +1,21 @@
-# API дизайн
+# API design
 
-Спроектируй REST API для задачи пользователя.
+Design a REST API for the user's task.
 
-## Перед началом
+## Before you start
 
-Прочитай @CLAUDE.md и @.docs/BACKEND.md (если есть).
+Read @CLAUDE.md and @.docs/BACKEND.md (if present).
 
-## Проектирование
+## Design
 
-Запусти Agent(subagent_type: "api-architect") с задачей пользователя.
+Launch Agent(subagent_type: "api-architect") with the user's task.
 
-Передай контекст: какие сущности, какие операции, какие роли доступа.
+Pass the context: which entities, which operations, which access roles.
 
-## Результат
+## Result
 
-Покажи пользователю:
-- Endpoints (метод, URL, описание)
-- Request/response контракты (JSON)
-- Status codes для каждого endpoint
-- Необходимые FormRequest правила
+Show the user:
+- Endpoints (method, URL, description)
+- Request/response contracts (JSON)
+- Status codes for every endpoint
+- The FormRequest rules that are required

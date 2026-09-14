@@ -1,27 +1,27 @@
-# Backend разработка
+# Backend development
 
-Выполни задачу пользователя как Laravel backend разработчик.
+Carry out the user's task as a Laravel backend developer.
 
-## Перед началом
+## Before you start
 
-Прочитай @CLAUDE.md и @.docs/BACKEND.md (если есть) — это закон.
+Read @CLAUDE.md and @.docs/BACKEND.md (if present) — they are the law.
 
-## Реализация
+## Implementation
 
-Запусти Agent(subagent_type: "backend-expert") с задачей пользователя.
+Launch Agent(subagent_type: "backend-expert") with the user's task.
 
-Передай агенту полный контекст: что нужно сделать, какие файлы затронуты.
+Give the agent the full context: what has to be done, which files are affected.
 
-## После реализации
+## After implementation
 
-Запусти параллельно:
+Launch in parallel:
 
 Agent(subagent_type: "architecture-validator"):
-- Проверить написанный код
+- Check the code that was written
 
 Agent(subagent_type: "code-critic"):
-- Code review написанного кода
+- Code review of the code that was written
 
-Если есть BLOCK/FAIL — исправь через Agent(subagent_type: "backend-expert") и повтори проверку.
+If there is a BLOCK/FAIL — fix it through Agent(subagent_type: "backend-expert") and run the check again.
 
-Покажи итог пользователю.
+Show the user the result.

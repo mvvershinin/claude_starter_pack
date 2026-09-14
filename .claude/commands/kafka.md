@@ -1,27 +1,27 @@
-# Kafka интеграция
+# Kafka integration
 
-Реализуй Kafka producer/consumer по задаче пользователя.
+Implement the Kafka producer/consumer for the user's task.
 
-## Перед началом
+## Before you start
 
-Прочитай @CLAUDE.md и @.docs/BACKEND.md (если есть).
+Read @CLAUDE.md and @.docs/BACKEND.md (if present).
 
-## Реализация
+## Implementation
 
-Запусти Agent(subagent_type: "kafka-expert") с задачей пользователя.
+Launch Agent(subagent_type: "kafka-expert") with the user's task.
 
-Передай контекст: топики, формат сообщений, consumer groups, нужна ли Schema Registry.
+Pass the context: topics, message format, consumer groups, whether a Schema Registry is needed.
 
-## После реализации
+## After implementation
 
-Запусти параллельно:
+Launch in parallel:
 
 Agent(subagent_type: "architecture-validator"):
-- Проверить код
+- Check the code
 
 Agent(subagent_type: "code-critic"):
 - Code review (security, error handling, DLQ)
 
-Если есть BLOCK/FAIL — исправь и повтори проверку.
+If there is a BLOCK/FAIL — fix it and run the check again.
 
-Покажи итог пользователю.
+Show the user the result.

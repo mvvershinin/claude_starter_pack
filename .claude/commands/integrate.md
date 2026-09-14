@@ -1,31 +1,31 @@
-# Интеграция с внешним сервисом
+# External service integration
 
-Реализуй интеграцию с внешним сервисом по задаче пользователя.
+Implement the integration with an external service for the user's task.
 
-## Перед началом
+## Before you start
 
-Прочитай @CLAUDE.md и @.docs/BACKEND.md (если есть).
+Read @CLAUDE.md and @.docs/BACKEND.md (if present).
 
-## Реализация
+## Implementation
 
-Запусти Agent(subagent_type: "integrations-expert") с задачей пользователя.
+Launch Agent(subagent_type: "integrations-expert") with the user's task.
 
-Агент должен реализовать паттерн Interface + Mock + Real:
-1. Interface для сервиса
-2. Mock реализация (для dev/test)
-3. Real реализация (для production)
-4. Service Provider binding с переключением через .env
+The agent must implement the Interface + Mock + Real pattern:
+1. Interface for the service
+2. Mock implementation (for dev/test)
+3. Real implementation (for production)
+4. Service Provider binding, switched through .env
 
-## После реализации
+## After implementation
 
-Запусти параллельно:
+Launch in parallel:
 
 Agent(subagent_type: "architecture-validator"):
-- Проверить паттерн Interface + Mock + Real
+- Check the Interface + Mock + Real pattern
 
 Agent(subagent_type: "code-critic"):
-- Code review интеграции (security, error handling, timeout)
+- Code review of the integration (security, error handling, timeout)
 
-Если есть BLOCK/FAIL — исправь и повтори проверку.
+If there is a BLOCK/FAIL — fix it and run the check again.
 
-Покажи итог пользователю.
+Show the user the result.

@@ -1,27 +1,27 @@
-# Файловое хранилище (S3)
+# File storage (S3)
 
-Реализуй работу с файлами по задаче пользователя.
+Implement the file handling for the user's task.
 
-## Перед началом
+## Before you start
 
-Прочитай @CLAUDE.md и @.docs/BACKEND.md (если есть).
+Read @CLAUDE.md and @.docs/BACKEND.md (if present).
 
-## Реализация
+## Implementation
 
-Запусти Agent(subagent_type: "s3-expert") с задачей пользователя.
+Launch Agent(subagent_type: "s3-expert") with the user's task.
 
-Передай контекст: какие файлы, размеры, форматы, нужны ли signed URLs.
+Pass the context: which files, what sizes, what formats, whether signed URLs are needed.
 
-## После реализации
+## After implementation
 
-Запусти параллельно:
+Launch in parallel:
 
 Agent(subagent_type: "architecture-validator"):
-- Проверить код
+- Check the code
 
 Agent(subagent_type: "code-critic"):
 - Code review (security: MIME validation, random filenames, no direct public access)
 
-Если есть BLOCK/FAIL — исправь и повтори проверку.
+If there is a BLOCK/FAIL — fix it and run the check again.
 
-Покажи итог пользователю.
+Show the user the result.
