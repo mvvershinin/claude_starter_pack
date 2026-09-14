@@ -136,7 +136,7 @@ Open `CLAUDE.md` in your project. It is a template — fill in:
 The starter pack ships hooks — scripts that keep Claude in line automatically:
 
 - **On every message** — reminds it about the mandatory code review
-- **When the session ends** — checks that the critic was run, if code changed
+- **Before a `git commit`** — checks that the critic was run, if code changed
 - **Before a shell command** — blocks reading a large file whole with no limiter
 - **When the context crosses 300k tokens** — prints one line suggesting you save state and `/clear`
 - **After an edit to an architectural file** — reminds you to update the documentation

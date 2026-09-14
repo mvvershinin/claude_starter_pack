@@ -290,35 +290,30 @@ piece, or on a human's direct request.
 
 ---
 
-## ⚠️ THIS PACK CURRENTLY CREATES RAKE №10 ITSELF
+## ✅ HOW THIS PACK USED TO CREATE RAKE №10, AND WHAT WAS DONE ABOUT IT
 
-`.claude/hooks/check-critic.sh` is registered on `Stop` and **blocks the end of a turn**
-until the critic has been run after the last code edit:
+`check-critic.sh` was registered on `Stop` and **blocked the end of a turn** until the critic
+had run after the last code edit. That is exactly the loop above — only wired into the
+harness, that is, **stronger than any rule in `CLAUDE.md`**. A rule can go unfollowed; a hook
+cannot. Code edit → block → critic → finding → edit → block → critic, for ever. While it was
+registered that way, rule 3 in the `CLAUDE.md` template could not take effect at all.
 
-```json
-{"decision": "block", "reason": "⚡ STOP. The code changed after the last critic run.
-Run /review before finishing. The rule: every code change goes through the critic."}
-```
-
-This is exactly the loop that in §10 cost a week without a single runnable version — only
-wired into the harness, that is, **stronger than any rule in `CLAUDE.md`**. A rule can go
-unfollowed; a hook cannot. Code edit → block → critic → finding → edit → block → critic,
-and so on for ever.
-
-**The decision belongs to the pack's owner; the options:**
+Three options were on the table:
 
 | Option | What it does | The price |
 |---|---|---|
-| Take it off `Stop` | the critic runs before a commit and on request | you need your own disciplined pass before committing |
-| Leave it as it is | every code edit goes through the critic | the loop from §10, a week without a runnable version |
 | Move it to `PreToolUse` on `git commit` | the critic runs exactly once per commit | the hook needs editing |
+| Take it off `Stop` | the critic runs on request only | you need your own disciplined pass before committing |
+| Leave it as it was | every code edit goes through the critic | the loop from §10, a week without a runnable version |
 
-The third option is closest to how this rake ended up being resolved in a production project:
-**one pass before committing a working piece, and not a single one on your own initiative
-after an edit.**
+**The first was taken.** The hook now sits on `PreToolUse` with matcher `Bash`, fires only
+when the command is a `git commit`, and blocks with `exit 2`. So the critic runs once over a
+working piece on its way into a commit, and not once on the agent's own initiative after an
+edit — which is how this rake ended up being resolved in a production project.
 
-⚠️ While the hook is registered, rule 3 in the `CLAUDE.md` template has no effect:
-the hook overrides it.
+A guard on the commit and not on the edit is also the honest place for it: a commit is where
+a human decides a piece is finished, and §10's loop only exists when something other than a
+human decides that.
 
 ---
 

@@ -133,7 +133,7 @@ claude_starter_pack/
     ├── settings.md                     # Agent behaviour rules
     ├── hooks/
     │   ├── on-every-message.sh         # Injects the rules into every message
-    │   ├── check-critic.sh             # Blocks Stop when the review is missing
+    │   ├── check-critic.sh             # Blocks git commit when the review is missing
     │   ├── bash-output-guard.sh        # Caps the size of Bash output
     │   ├── context-budget-guard.sh     # Warns when the session context grows
     │   └── generate-wiki.sh            # Reminder to update the documentation
@@ -229,9 +229,11 @@ The starter pack ships five hooks — they are what makes Claude follow the rule
 - Follow the architectural pattern
 - Not to embellish, facts only
 
-**check-critic.sh** (Stop) — when the session tries to end:
+**check-critic.sh** (PreToolUse: Bash, on `git commit` only) — when a commit is about to run:
 - Checks: if code changed, was code-critic run?
-- If not — blocks the ending with a reminder
+- If not — blocks the commit with a reminder
+- It deliberately does NOT fire after every edit: that loop cost a week without a runnable
+  version, see [`PITFALLS.md`](PITFALLS.md) §10
 
 **bash-output-guard.sh** (PreToolUse: Bash) — before a shell command runs:
 - Blocks reading a large file whole with no limiter

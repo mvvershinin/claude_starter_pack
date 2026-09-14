@@ -29,9 +29,9 @@ In code and in commits it is **FORBIDDEN** to add:
    - Self-criticism > self-defence
 
 3. **THE CRITIC — NOT AFTER EVERY EDIT** ⚠️ rule rewritten from measurement, see `PITFALLS.md` §10
-   ⛔ **While `check-critic.sh` is registered in the pack, this rule has no effect:**
-   the hook blocks the end of a turn until the critic has run, and the hook is stronger
-   than the rule. Deciding which one to keep — `PITFALLS.md` §10.
+   ✅ **The harness now enforces this rule instead of contradicting it:** `check-critic.sh`
+   sits on `PreToolUse` for `git commit`, so the critic runs exactly once per commit and
+   never on your own initiative after an edit.
    - The critic always finds something — that is its function. A finding produces an
      edit, the edit calls for a new critic, and the loop never ends.
    - Measured: **a week of work without a single runnable version** on exactly this loop.

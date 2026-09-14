@@ -60,15 +60,16 @@ exit 0
 
 ### 2. check-critic.sh
 
-**Event:** `Stop` (the session ending)
+**Event:** `PreToolUse`, matcher `Bash`. **Blocks** (exit 2) — but only on a `git commit`.
 
 **What it does:**
-1. Looks into the session transcript
-2. Finds the last code edit (Edit/Write/NotebookEdit, not counting documentation)
-3. Finds the last critic run — the code-critic or architecture-validator agent, or the /review or /validate command
-4. If the code edit is later than the last critic — **blocks the session from ending**
+1. Checks that the command really is a `git commit` (the command is split into statements, and `commit` must be git's first non-flag argument — so `git log --grep=commit` and `echo "git commit"` do not trigger it)
+2. Looks into the session transcript
+3. Finds the last code edit (Edit/Write/NotebookEdit, not counting documentation)
+4. Finds the last critic run — the code-critic or architecture-validator agent, or the /review or /validate command
+5. If the code edit is later than the last critic — **blocks the commit**
 
-**Why:** insurance against "wrote the code, said it was done, walked away". Claude cannot end the session without passing the review.
+**Why on the commit and not on `Stop`.** Revision 1 sat on `Stop` and blocked the end of a turn after every code edit. That is the loop `PITFALLS.md` §10 measured at a week of work without a single runnable version, and being in the harness it overrode rule 3 in `CLAUDE.md` outright. On the commit the guard keeps its value — nothing unreviewed gets in — without the loop: a commit is where a human decides a piece is finished.
 
 **Order is compared, not the mere fact.** `Stop` fires at the end of every turn, while the transcript is cumulative over the whole session. If you check "did the critic run at least once", then after the very first run the hook falls silent for the rest of the session and misses every later edit. So the events are written out in document order and the last one decides: a trailing `CODE` means the code was changed after the critic.
 

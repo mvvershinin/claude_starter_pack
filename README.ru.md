@@ -110,7 +110,7 @@ claude_starter_pack/
     ├── settings.md                     # Правила поведения агента
     ├── hooks/
     │   ├── on-every-message.sh         # Напоминание правил при каждом сообщении
-    │   ├── check-critic.sh             # Блокировка если critic не запущен
+    │   ├── check-critic.sh             # Блокировка git commit без ревью
     │   ├── bash-output-guard.sh        # Ограничение объёма выдачи Bash
     │   ├── context-budget-guard.sh     # Предупреждение о росте контекста
     │   └── generate-wiki.sh            # Напоминание обновить документацию
@@ -203,9 +203,11 @@ cp .claude/agents/TEMPLATE-domain-expert.md .claude/agents/02-ecommerce-expert.m
 - Следовать архитектурному паттерну
 - Не оптимизировать, только факты
 
-**check-critic.sh** (Stop) — при завершении сессии:
+**check-critic.sh** (PreToolUse: Bash, только на `git commit`) — перед коммитом:
 - Проверяет: если код менялся, был ли запущен code-critic?
-- Если нет — блокирует завершение с напоминанием
+- Если нет — блокирует коммит с напоминанием
+- Намеренно НЕ срабатывает после каждой правки: этот цикл стоил недели без запускаемой
+  версии, разбор в [`PITFALLS.md`](PITFALLS.md) §10
 
 **bash-output-guard.sh** (PreToolUse: Bash) — перед запуском команды в шелле:
 - Блокирует чтение крупного файла целиком без ограничителя

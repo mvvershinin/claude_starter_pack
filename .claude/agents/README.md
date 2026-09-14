@@ -242,7 +242,7 @@ Phase 4: code-critic (review) → fix → re-review → APPROVE
 │   └── validate.md
 └── hooks/
     ├── on-every-message.sh         # Injects the rules into every message
-    ├── check-critic.sh             # Blocks Stop when the review is missing
+    ├── check-critic.sh             # Blocks git commit when the review is missing
     ├── bash-output-guard.sh        # Caps the size of Bash output
     ├── context-budget-guard.sh     # Warns when the session context grows
     └── generate-wiki.sh            # Reminder to update the documentation
