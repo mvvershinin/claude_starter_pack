@@ -71,6 +71,23 @@
             "type": "command",
             "command": ".claude/hooks/check-critic.sh",
             "timeout": 10000
+          },
+          {
+            "type": "command",
+            "command": ".claude/hooks/context-budget-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/bash-output-guard.sh",
+            "timeout": 5
           }
         ]
       }
