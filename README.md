@@ -1,202 +1,268 @@
 # Claude Code Starter Pack v2
 
-> ⚠️ **Перед заведением проекта прочитай [`PITFALLS.md`](PITFALLS.md)** — двадцать
-> граблей, на которых уже наступали, с ценой каждой. Половина списка — про то,
-> как получить уверенное неверное число.
+**English** · [Русский](README.ru.md)
 
-Стартер-пак для агентской разработки с Claude Code. Включает мульти-агентную систему, архитектурные паттерны, quality gates и шаблоны для быстрого старта.
+> ⚠️ **Read [`PITFALLS.md`](PITFALLS.md) before you start a project** — twenty rakes
+> already stepped on, with the price of each. Half the list is about how to get a
+> confident wrong number.
 
-> **Новичок?** Начни с [QUICKSTART.md](QUICKSTART.md) — там объяснено с нуля, для тех кто не слышал про агентскую разработку.
+A starter pack for agentic development with Claude Code. It ships a multi-agent system,
+architectural patterns, quality gates and templates for getting going quickly.
+
+> **New to this?** Start with [QUICKSTART.md](QUICKSTART.md) — it explains everything from zero, for people who have never heard of agentic development.
 >
-> **Про хуки:** [HOOKS.md](HOOKS.md) — что такое хуки, зачем нужны, как написать свой.
+> **About hooks:** [HOOKS.md](HOOKS.md) — what hooks are, what they are for, how to write your own.
 >
-> **Про агентов и скиллы:** [AGENTS.md](AGENTS.md) — что такое агенты, что такое скиллы, чем отличаются, как создать, когда что использовать.
+> **About agents and skills:** [AGENTS.md](AGENTS.md) — what an agent is, what a skill is, how they differ, how to create one, when to use which.
+
+### Documentation
+
+| Document | English | Русский |
+|----------|---------|---------|
+| Overview (this file) | [README.md](README.md) | [README.ru.md](README.ru.md) |
+| Getting started from zero | [QUICKSTART.md](QUICKSTART.md) | [QUICKSTART.ru.md](QUICKSTART.ru.md) |
+| Hooks | [HOOKS.md](HOOKS.md) | — |
+| Agents and skills | [AGENTS.md](AGENTS.md) | — |
+| Pitfalls | [PITFALLS.md](PITFALLS.md) | — |
+
+Only the two entry documents are translated. Everything else — the reference docs, the
+templates and the configuration under `.claude/` — is English-only: Claude loads it into
+its context (`CLAUDE.md` cites `PITFALLS.md`, the hooks cite `HOOKS.md`), and a second
+copy of something the model reads drifts away from the first one.
 
 ---
 
-## Что это даёт: замеры
+## What this buys you: the measurements
 
-Цифры ниже сняты с этого репозитория и с трёх рабочих проектов. Метод: считаются символы (не байты — для кириллицы это разница в 1.65 раза), кириллица ≈ 2.5 символа на токен, латиница и код ≈ 4. Это оценка порядка величины, а не токенайзер Claude.
+The figures below were taken from this repository and from three working projects. Method:
+characters are counted (not bytes — for Cyrillic the difference is a factor of 1.65),
+Cyrillic ≈ 2.5 characters per token, Latin and code ≈ 4. This is an order-of-magnitude
+estimate, not Claude's tokenizer.
 
-### Постоянный контекст не растёт вместе с числом ролей
+Measured on this repository on 2026-09-14, after the pack was translated into English.
+Latin text tokenizes denser than Cyrillic, so the absolute numbers here are lower than
+they were for the Russian sources; the ratio is what carries over.
 
-12 ролей и 10 команд — это 19 513 токенов инструкций. В каждом запросе из них висит ноль: тело агента читается только когда агент вызван.
+### The constant context does not grow with the number of roles
 
-| В каждом запросе | Токенов |
+12 roles and 10 commands are 18 815 tokens of instructions. Zero of them sit in each
+request: an agent's body is read only when the agent is called.
+
+| In each request | Tokens |
 |---|---|
-| Глобальный `~/.claude/CLAUDE.md` | 128 |
-| `CLAUDE.md` проекта | 2 642 |
-| Описания агентов в системном промпте | 274 |
-| Инжекция хука `on-every-message` | 135 |
-| **Итого постоянно** | **3 179** |
-| Если бы то же самое лежало в CLAUDE.md | 22 283 |
-| **Экономия** | **19 104 (86%)** |
+| Global `~/.claude/CLAUDE.md` | 128 |
+| The project's `CLAUDE.md` | 2 932 |
+| The agents' descriptions in the system prompt | 275 |
+| The `on-every-message` hook injection | 103 |
+| **Constant total** | **3 438** |
+| If the same thing lived in CLAUDE.md | 21 875 |
+| **Saved** | **18 437 (84%)** |
 
-На рабочих проектах соотношение то же: 92% при 11 ролях и 11 скиллах, 86% при 12 ролях, 89% при 13 ролях.
+On working projects the ratio is the same: 92% with 11 roles and 11 skills, 86% with
+12 roles, 89% with 13 roles. Those three were measured on Russian-language configs.
 
-### Инструкции задачи не оседают в диалоге
+### A task's instructions do not settle into the conversation
 
-Типовая задача — координатор плюс два профильных агента плюс команда — это 5 572 токена инструкций. Они исполняются **в отдельном контекстном окне субагента**: в основной диалог не попадает ни строки, наружу возвращается только результат. Там, где правила подгружаются markdown-файлами в общий контекст, эти токены оплачиваются до конца сессии.
+A typical task — the coordinator plus two specialist agents plus a command — is 5 537
+tokens of instructions. They are executed **in the subagent's own context window**: not a
+line of them reaches the main conversation, and only the result comes back out. Where the
+rules are instead pulled into the shared context as markdown files, those tokens are paid
+for until the end of the session.
 
-### Критик не может починить то, что ревьюит
+### The critic cannot fix what it reviews
 
 ```yaml
 # .claude/agents/07-code-critic.md
-tools: Read, Grep, Glob     # ни Write, ни Edit
+tools: Read, Grep, Glob     # no Write, no Edit
 ```
 
-`code-critic` и `architecture-validator` объявлены read-only. Это не просьба в промпте, а список прав, который выдаёт харнесс. Критик физически не способен по-тихому поправить найденное и отчитаться об успехе — ревью и правка разведены на уровне доступа к инструментам.
+`code-critic` and `architecture-validator` are declared read-only. That is not a request in
+a prompt but the list of rights the harness hands out. The critic is physically incapable of
+quietly fixing what it found and reporting success — review and editing are separated at the
+level of tool access.
 
-### Правила исполняются, а не рекомендуются
+### Rules are enforced, not recommended
 
-`deny` в `settings.local.json` — не абзац в документации, а запрет на уровне харнесса:
+`deny` in `settings.local.json` is not a paragraph in the documentation but a prohibition at
+the harness level:
 
 ```json
 "deny": ["Bash(rm -rf *)", "Bash(docker compose down -v*)"]
 ```
 
-Такая команда отклоняется до запуска, независимо от того, что агент о ней думает. То же с хуками: `UserPromptSubmit` инжектит правила в каждое сообщение (135 токенов), `Stop` возвращает `{"decision":"block"}` и не даёт закончить сессию, если код изменён после последнего прогона критика. Их выполняет харнесс, а не модель — забыть или пропустить нельзя.
+Such a command is rejected before it runs, regardless of what the agent thinks about it. The
+same goes for the hooks: `UserPromptSubmit` injects the rules into every message (103 tokens),
+`Stop` returns `{"decision":"block"}` and will not let the session end if code changed after
+the last critic run. The harness executes them, not the model — they cannot be forgotten or
+skipped.
 
-### Модель под роль
+### The model matched to the role
 
-Генерация и координация — Opus (7 ролей), анализ и валидация — Sonnet (5 ролей). Задано в `model:` каждого агента: платить Opus за прогон чеклиста не нужно.
+Generation and coordination — Opus (7 roles), analysis and validation — Sonnet (5 roles). Set
+in each agent's `model:` field: there is no need to pay Opus to run through a checklist.
 
-### Чего пак не делает
+### What the pack does not do
 
-- Синхронизации между проектами нет — скопированные агенты со временем расходятся, сводить приходится руками.
-- Работает только в Claude Code: формат `.claude/`, в Cursor или Copilot не переносится.
-- Гранулярность — целый агент, в среднем 1 329 токенов. Точечной подгрузки отдельных правил нет.
-- Stop-хук видит правки только через `Edit`, `Write` и `NotebookEdit`. Файл, записанный шеллом через `sed` или heredoc, проверку критика обходит — детали и способ закрыть в [HOOKS.md](HOOKS.md).
+- There is no synchronisation between projects — copied agents drift apart over time, and
+  reconciling them is manual work.
+- It only works in Claude Code: the `.claude/` format does not carry over to Cursor or Copilot.
+- The granularity is a whole agent, 1 315 tokens on average. There is no way to pull in an
+  individual rule.
+- The Stop hook only sees edits made through `Edit`, `Write` and `NotebookEdit`. A file written
+  by the shell through `sed` or a heredoc goes around the critic check — the details and the way
+  to close that are in [HOOKS.md](HOOKS.md).
 
 ---
 
-## Что внутри
+## What is inside
 
 ```
 claude_starter_pack/
-├── README.md                           # Эта документация
-├── QUICKSTART.md                       # Инструкция для новичков
-├── CLAUDE.md                           # Шаблон контекста проекта
-├── MEMORY.md                           # Шаблон правил агента (→ ~/.claude/)
+├── README.md                           # This document (English)
+├── README.ru.md                        # The same in Russian
+├── QUICKSTART.md / QUICKSTART.ru.md    # Guide for newcomers
+├── HOOKS.md                            # What hooks are and how to write one
+├── AGENTS.md                           # Agents, skills, commands
+├── PITFALLS.md                         # Twenty rakes already stepped on
+├── CLAUDE.md                           # Project context template
+├── HANDOFF.md                          # "Where we stopped" template
+├── MEMORY.md                           # Agent rules template (→ ~/.claude/)
 └── .claude/
     ├── settings.local.json             # Permissions + Hooks
-    ├── settings.md                     # Правила поведения агента
+    ├── settings.local.json.example     # Example to copy from
+    ├── settings.md                     # Agent behaviour rules
     ├── hooks/
-    │   ├── on-every-message.sh         # Напоминание правил при каждом сообщении
-    │   ├── check-critic.sh             # Блокировка если critic не запущен
-    │   └── generate-wiki.sh            # Напоминание обновить документацию
+    │   ├── on-every-message.sh         # Injects the rules into every message
+    │   ├── check-critic.sh             # Blocks Stop when the review is missing
+    │   ├── bash-output-guard.sh        # Caps the size of Bash output
+    │   ├── context-budget-guard.sh     # Warns when the session context grows
+    │   └── generate-wiki.sh            # Reminder to update the documentation
     ├── agents/
-    │   ├── README.md                   # Документация системы агентов
-    │   ├── 00-coordinator.md           # Координатор задач (планирование)
+    │   ├── README.md                   # Documentation of the agent system
+    │   ├── 00-coordinator.md           # Task coordinator (planning)
     │   ├── 01-backend-expert.md        # PHP/Laravel backend
     │   ├── 02-frontend-expert.md       # Vue.js/React frontend
     │   ├── 03-db-expert.md             # MySQL/PostgreSQL
-    │   ├── 04-devops-expert.md         # Docker, деплой, CI/CD
+    │   ├── 04-devops-expert.md         # Docker, deployment, CI/CD
     │   ├── 05-test-expert.md           # PHPUnit, Jest
-    │   ├── 06-architecture-validator.md # Проверка паттернов
+    │   ├── 06-architecture-validator.md # Pattern compliance
     │   ├── 07-code-critic.md           # Adversarial review
-    │   ├── 08-api-architect.md         # REST API дизайн
-    │   ├── 09-integrations-expert.md   # Внешние сервисы, webhooks
+    │   ├── 08-api-architect.md         # REST API design
+    │   ├── 09-integrations-expert.md   # External services, webhooks
     │   ├── 10-kafka-expert.md          # Apache Kafka
     │   ├── 11-s3-expert.md             # S3/Object Storage
-    │   └── TEMPLATE-domain-expert.md   # Шаблон предметного эксперта
+    │   └── TEMPLATE-domain-expert.md   # Domain expert template
     └── commands/
-        ├── orchestrate.md              # /orchestrate — планирование
+        ├── orchestrate.md              # /orchestrate — planning
         ├── develop.md                  # /develop — backend
         ├── frontend.md                 # /frontend — frontend
-        ├── api-design.md               # /api-design — REST API дизайн
-        ├── integrate.md                # /integrate — внешние сервисы
+        ├── api-design.md               # /api-design — REST API design
+        ├── integrate.md                # /integrate — external services
         ├── kafka.md                    # /kafka — Kafka
-        ├── storage.md                  # /storage — S3/файлы
+        ├── storage.md                  # /storage — S3/files
         ├── review.md                   # /review — code review
-        ├── test.md                     # /test — тесты
-        └── validate.md                 # /validate — архитектура
+        ├── test.md                     # /test — tests
+        └── validate.md                 # /validate — architecture
 ```
 
 ---
 
-## Быстрый старт
+## Quick start
 
-### 1. Скопировать в проект
+### 1. Copy it into your project
 
 ```bash
-# Клонировать стартер-пак
+# Clone the starter pack
 git clone https://github.com/mvvershinin/claude_starter_pack.git
 
-# Скопировать в свой проект
+# Copy it into your own project
 cp -r claude_starter_pack/.claude /path/to/your/project/
 cp claude_starter_pack/CLAUDE.md /path/to/your/project/
 
-# Скопировать и настроить permissions + hooks
+# Copy and configure permissions + hooks
 cp /path/to/your/project/.claude/settings.local.json.example /path/to/your/project/.claude/settings.local.json
 
-# Настроить память агента
+# Set up the agent's memory
 PROJECT_PATH="/path/to/your/project"
 MEMORY_PATH=$(echo $PROJECT_PATH | sed 's|/|-|g')
 mkdir -p ~/.claude/projects/$MEMORY_PATH/memory/
 cp claude_starter_pack/MEMORY.md ~/.claude/projects/$MEMORY_PATH/memory/
 ```
 
-### 2. Настроить CLAUDE.md
+### 2. Fill in CLAUDE.md
 
-Открой `CLAUDE.md` в корне проекта и заполни шаблон. Это **самый важный файл** — Claude читает его при каждом запуске.
+Open `CLAUDE.md` in the root of your project and fill the template in. This is the **most
+important file** — Claude reads it on every launch.
 
-Минимум:
-- Описание проекта
-- Стек технологий
-- Структура проекта
-- Архитектурные правила
+The minimum:
+- A description of the project
+- The tech stack
+- The project layout
+- The architecture rules
 
-Чем подробнее — тем точнее работает Claude.
+The more detail, the more accurately Claude works.
 
-### 3. Создать предметного эксперта
+### 3. Create a domain expert
 
-Скопируй `.claude/agents/TEMPLATE-domain-expert.md`, переименуй под свой домен и заполни:
+Copy `.claude/agents/TEMPLATE-domain-expert.md`, rename it for your domain and fill it in:
 
 ```bash
 cp .claude/agents/TEMPLATE-domain-expert.md .claude/agents/02-ecommerce-expert.md
 ```
 
-**Зачем:** Предметный эксперт — агент который знает бизнес-логику проекта. Без него Claude пишет "технически правильный" код, но может не учесть бизнес-правила (гонки при бронировании, ограничения по ролям, специфику домена).
+**Why:** the domain expert is the agent that knows the project's business logic. Without it
+Claude writes "technically correct" code that may ignore the business rules (races when
+booking, role restrictions, whatever is specific to the domain).
 
-**Как заполнить:**
-1. Опиши ключевые сущности (Заказ, Товар, Клиент...)
-2. Опиши бизнес-правила ("заказ нельзя отменить после отправки")
-3. Опиши критические потоки ("оплата → резерв товара → подтверждение")
-4. Укажи что НЕ должно ломаться
+**How to fill it in:**
+1. Describe the key entities (Order, Product, Customer…)
+2. Describe the business rules ("an order cannot be cancelled after it ships")
+3. Describe the critical flows ("payment → stock reservation → confirmation")
+4. State what must NOT break
 
-### 4. Хуки (enforcement правил)
+### 4. Hooks (rule enforcement)
 
-В стартер-паке два хука — они заставляют Claude следовать правилам:
+The starter pack ships five hooks — they are what makes Claude follow the rules:
 
-**on-every-message.sh** (UserPromptSubmit) — при каждом сообщении напоминает:
-- Запустить code-critic после кода
-- Следовать архитектурному паттерну
-- Не оптимизировать, только факты
+**on-every-message.sh** (UserPromptSubmit) — on every message it reminds Claude to:
+- Run code-critic after writing code
+- Follow the architectural pattern
+- Not to embellish, facts only
 
-**check-critic.sh** (Stop) — при завершении сессии:
-- Проверяет: если код менялся, был ли запущен code-critic?
-- Если нет — блокирует завершение с напоминанием
+**check-critic.sh** (Stop) — when the session tries to end:
+- Checks: if code changed, was code-critic run?
+- If not — blocks the ending with a reminder
 
-**generate-wiki.sh** (PostToolUse: Edit|Write) — при изменении файлов:
-- Отслеживает изменения в архитектурных файлах (CLAUDE.md, docker-compose, миграции, модели)
-- Напоминает обновить документацию в .docs/
+**bash-output-guard.sh** (PreToolUse: Bash) — before a shell command runs:
+- Blocks reading a large file whole with no limiter
+- Bash output is 58% of everything the tools put into the context, and every following
+  request in the session re-reads it
 
-Хуки уже настроены в `settings.local.json`. Если мешают — можно отключить:
+**context-budget-guard.sh** (Stop) — when the session context crosses 300k tokens:
+- Prints one line to the person paying the bill; it does not block
+- The move it suggests: append to HANDOFF.md → `/clear` → the new session carries on
+
+**generate-wiki.sh** (PostToolUse: Edit|Write) — when files change:
+- Tracks changes to architectural files (CLAUDE.md, docker-compose, migrations, models)
+- Reminds you to update the documentation in .docs/
+
+The hooks are already wired up in `settings.local.json`. If they get in the way, they can be
+switched off:
 ```json
 "disableAllHooks": true
 ```
 
-**Зачем:** Claude в длинных сессиях "забывает" правила. Хуки — это guard rails, не опция. Без них Claude через 10 сообщений начнёт пропускать review и говорить "Готово!".
+**Why:** Claude "forgets" the rules in long sessions. Hooks are guard rails, not an option.
+Without them Claude starts skipping the review and saying "Done!" after ten messages.
 
-### 5. Настроить permissions
+### 5. Configure the permissions
 
-Скопируй пример и настрой под себя:
+Copy the example and adjust it:
 ```bash
 cp .claude/settings.local.json.example .claude/settings.local.json
 ```
 
-В `.claude/settings.local.json` — какие команды Claude может выполнять без спроса:
+`.claude/settings.local.json` says which commands Claude may run without asking:
 
 ```json
 {
@@ -216,7 +282,7 @@ cp .claude/settings.local.json.example .claude/settings.local.json
 }
 ```
 
-Добавь домены для WebFetch если нужно:
+Add domains for WebFetch if you need them:
 ```json
 "WebFetch(domain:github.com)",
 "WebFetch(domain:localhost)",
@@ -225,289 +291,297 @@ cp .claude/settings.local.json.example .claude/settings.local.json
 
 ---
 
-## Агенты
+## Agents
 
-| # | Агент | Модель | Назначение |
-|---|-------|--------|------------|
-| 0 | **coordinator** | Opus | Планирование, декомпозиция, делегирование |
+| # | Agent | Model | Purpose |
+|---|-------|-------|---------|
+| 0 | **coordinator** | Opus | Planning, decomposition, delegation |
 | 1 | **backend-expert** | Opus | PHP/Laravel: Controllers, Services, Repositories |
 | 2 | **frontend-expert** | Opus | Vue.js/React, Tailwind CSS, Pinia |
-| 3 | **db-expert** | Sonnet | Схема БД, миграции, оптимизация запросов |
-| 4 | **devops-expert** | Sonnet | Docker, деплой, серверы, CI/CD |
-| 5 | **test-expert** | Sonnet | PHPUnit, Jest, покрытие |
-| 6 | **architecture-validator** | Sonnet | Соблюдение архитектурных паттернов |
-| 7 | **code-critic** | Sonnet | Adversarial review: баги, безопасность, performance |
-| 8 | **api-architect** | Opus | REST API дизайн, endpoints, контракты |
-| 9 | **integrations-expert** | Opus | Внешние сервисы, API, webhooks, mock/real |
+| 3 | **db-expert** | Sonnet | Database schema, migrations, query optimization |
+| 4 | **devops-expert** | Sonnet | Docker, deployment, servers, CI/CD |
+| 5 | **test-expert** | Sonnet | PHPUnit, Jest, coverage |
+| 6 | **architecture-validator** | Sonnet | Compliance with the architectural patterns |
+| 7 | **code-critic** | Sonnet | Adversarial review: bugs, security, performance |
+| 8 | **api-architect** | Opus | REST API design, endpoints, contracts |
+| 9 | **integrations-expert** | Opus | External services, APIs, webhooks, mock/real |
 | 10 | **kafka-expert** | Opus | Apache Kafka: producers, consumers, schema registry |
 | 11 | **s3-expert** | Opus | S3/Object Storage: upload, signed URLs |
-| — | **domain-expert** | По задаче | Предметная область (создаётся из шаблона) |
+| — | **domain-expert** | Task-dependent | The problem domain (created from the template) |
 
-### Выбор модели
-- **Opus** — для генерации кода, координации, сложных решений (дороже, точнее)
-- **Sonnet** — для анализа, валидации, тестирования (дешевле, быстрее)
+### Choosing the model
+- **Opus** — for generating code, coordination, hard decisions (more expensive, more accurate)
+- **Sonnet** — for analysis, validation, testing (cheaper, faster)
 
 ---
 
-## Slash-команды
+## Slash commands
 
-| Команда | Что делает | Когда использовать |
-|---------|------------|-------------------|
-| `/orchestrate` | Планирует задачу, выбирает агентов, строит план | Сложная фича (> 3 файлов) |
-| `/develop` | Пишет backend код по паттерну проекта | Простая задача, баг |
-| `/frontend` | Пишет frontend код | UI компоненты, страницы |
-| `/api-design` | Проектирует REST API endpoints и контракты | Новые API, рефакторинг endpoints |
-| `/integrate` | Интеграция с внешним сервисом (Interface+Mock+Real) | CRM, платежи, доставка, уведомления |
-| `/kafka` | Kafka producers/consumers | Очереди сообщений, event-driven |
-| `/storage` | Файловое хранилище (S3/MinIO) | Upload, download, signed URLs |
-| `/review` | Adversarial code review | После любого изменения |
-| `/validate` | Проверяет архитектуру по чеклисту | После написания кода |
-| `/test` | Пишет тесты | После фичи или фикса |
+| Command | What it does | When to use it |
+|---------|--------------|----------------|
+| `/orchestrate` | Plans the task, picks the agents, builds the plan | A complex feature (> 3 files) |
+| `/develop` | Writes backend code following the project's pattern | A simple task, a bug |
+| `/frontend` | Writes frontend code | UI components, pages |
+| `/api-design` | Designs REST API endpoints and contracts | New APIs, refactoring endpoints |
+| `/integrate` | Integration with an external service (Interface+Mock+Real) | CRM, payments, delivery, notifications |
+| `/kafka` | Kafka producers/consumers | Message queues, event-driven work |
+| `/storage` | File storage (S3/MinIO) | Upload, download, signed URLs |
+| `/review` | Adversarial code review | After any change |
+| `/validate` | Checks the architecture against a checklist | After writing code |
+| `/test` | Writes tests | After a feature or a fix |
 
 ---
 
 ## Workflow
 
-### Новая фича (сложная)
+### New feature (complex)
 ```
-/orchestrate → план → одобрение → агенты → /validate → /review → commit
+/orchestrate → plan → approval → agents → /validate → /review → commit
 ```
 
-### Простой баг
+### Simple bug
 ```
 /develop → fix → /review → commit
 ```
 
-### Проверка качества
+### Quality check
 ```
 /validate + /review
 ```
 
-### Полный цикл
+### Full cycle
 ```
 /orchestrate → backend + frontend → /test → /validate → /review → commit
 ```
 
 ---
 
-## Архитектура (Laravel)
+## Architecture (Laravel)
 
-### Обязательный паттерн
+### The mandatory pattern
 ```
 HTTP Request → Controller → FormRequest → DTO → Service → Repository → Model → DB
 ```
 
-### Правила
+### The rules
 
-**ЗАПРЕЩЕНО:**
-- Business logic в Controllers (Controller = тонкий, только HTTP)
-- Прямые DB queries в Services (только через Repository)
-- Mass assignment (`$fillable` / `$guarded`) — вручную присваивать поля
-- try-catch в Controllers (обработка ошибок глобально)
-- Laravel Facades в Services/Repositories (только DI через конструктор)
-- Business logic в Jobs (Job = тонкая обёртка над Service)
-- Хардкод enum-значений (использовать PHP Enums)
-- Inline class paths (`new \App\...`) — только `use` в начале файла
+**FORBIDDEN:**
+- Business logic in Controllers (a Controller is thin, HTTP only)
+- Direct DB queries in Services (only through a Repository)
+- Mass assignment (`$fillable` / `$guarded`) — assign fields by hand
+- try-catch in Controllers (error handling is global)
+- Laravel Facades in Services/Repositories (only DI through the constructor)
+- Business logic in Jobs (a Job is a thin wrapper over a Service)
+- Hardcoded enum values (use PHP Enums)
+- Inline class paths (`new \App\...`) — only `use` at the top of the file
 
-**ОБЯЗАТЕЛЬНО:**
-- DTO создаётся в `FormRequest->toDTO()`
-- Repository для ЛЮБОГО доступа к БД
-- Service для ЛЮБОЙ бизнес-логики
-- DI через конструктор (не Facades)
-- Interface для каждого Service и Repository
-- Resource с nested Resources (не циклы в контроллере)
-- `declare(strict_types=1)` в DTO
-- Explicit field assignment в FormRequest (`$validated = $this->validated()`)
+**MANDATORY:**
+- The DTO is built in `FormRequest->toDTO()`
+- A Repository for ANY database access
+- A Service for ANY business logic
+- DI through the constructor (not Facades)
+- An Interface for every Service and Repository
+- A Resource with nested Resources (not loops in the controller)
+- `declare(strict_types=1)` in DTOs
+- Explicit field assignment in the FormRequest (`$validated = $this->validated()`)
 
 ---
 
 ## Actor-Critic Pattern
 
-Встроенный паттерн обязательного review:
+A built-in pattern of mandatory review:
 
 ```
-Actor (backend-expert / frontend-expert) пишет код
+Actor (backend-expert / frontend-expert) writes the code
     ↓
-Critic (code-critic) ревьюит по чеклисту:
-  - Безопасность (OWASP Top 10)
-  - Баги (null checks, type coercion, race conditions)
-  - Производительность (N+1, memory leaks)
-  - Соответствие архитектуре
-  - Frontend ↔ Backend контракт
+Critic (code-critic) reviews it against a checklist:
+  - Security (OWASP Top 10)
+  - Bugs (null checks, type coercion, race conditions)
+  - Performance (N+1, memory leaks)
+  - Compliance with the architecture
+  - The Frontend ↔ Backend contract
     ↓
-BLOCK / REQUEST_CHANGES → Actor исправляет
+BLOCK / REQUEST_CHANGES → the Actor fixes it
     ↓
-APPROVE → Код готов
+APPROVE → the code is ready
 ```
 
-**Code Critic выдаёт оценку 0-100:**
-- < 50: BLOCK — серьёзные проблемы
-- 50-70: REQUEST_CHANGES — нужны правки
-- \> 70: APPROVE — код прошёл
+**Code Critic gives a score of 0-100:**
+- < 50: BLOCK — serious problems
+- 50-70: REQUEST_CHANGES — changes needed
+- \> 70: APPROVE — the code passed
 
-**Критик запускается автоматически после КАЖДОЙ задачи.** Не "если попросят" — всегда. Если критик нашёл проблемы — агент исправляет и отдаёт на повторную проверку. Цикл повторяется до APPROVE. Пользователь получает только готовый, проверенный результат.
+**The critic runs automatically after EVERY task.** Not "if asked" — always. If the critic
+found problems, the agent fixes them and hands the work back for another check. The loop
+repeats until APPROVE. The user only ever receives a finished, reviewed result.
 
 ---
 
-## Критические правила
+## Critical rules
 
-### 1. Нет оптимизму
-Никаких "Готово!", "Отлично работает!". Только факты и проблемы. Claude склонен приукрашивать — это правило это предотвращает.
+### 1. No optimism
+No "Done!", no "Works great!". Facts and problems only. Claude tends to embellish — this rule
+prevents it.
 
-### 2. Критик перед отчётом
-Перед тем как сказать "сделано", Claude проверяет:
-- Реально ли работает? (не просто "файл создан")
-- Какие проблемы остались?
-- Что может сломаться?
+### 2. Critic before the report
+Before saying "done", Claude checks:
+- Does it actually work? (not just "the file was created")
+- What problems are left?
+- What could break?
 
-### 3. Git синхронизация
-Все изменения через git: commit → push. На сервере — только `git pull`. Никакого прямого редактирования файлов на проде.
+### 3. Git synchronisation
+All changes go through git: commit → push. On the server — `git pull` only. No direct editing
+of files on production.
 
-### 4. Без многострочных команд
-Для сложных команд — создавать bash-скрипт. Копирование многострочных команд ломает переносы строк.
+### 4. No multiline commands
+For complex commands — create a bash script. Copying multiline commands breaks the line breaks.
 
-### 5. При ошибке — искать, не угадывать
-Первая ошибка = поиск решения (WebSearch, документация). Не повторять команду 5 раз "а вдруг сработает".
+### 5. On an error — search, do not guess
+The first error means: go and find the answer (WebSearch, documentation). Do not repeat the
+command five times hoping it will work.
 
 ### 6. NEVER docker compose down -v
-Удаляет все volumes = потеря базы данных. Если нужно пересоздать контейнер — `docker compose down` (без `-v`) + `docker compose up -d`.
+It removes every volume = the database is gone. If a container needs recreating —
+`docker compose down` (without `-v`) + `docker compose up -d`.
 
-### 7. Без упоминаний AI
-В коде и коммитах запрещено: `Generated by Claude`, `Co-Authored-By: Claude`, любые AI-подписи. Код должен выглядеть написанным человеком.
+### 7. No mention of AI
+Forbidden in code and in commits: `Generated by Claude`, `Co-Authored-By: Claude`, any AI
+signature. The code should look like a human wrote it.
 
 ---
 
-## MOCK-режим (для проектов с внешними сервисами)
+## MOCK mode (for projects with external services)
 
-Если проект интегрирован с внешними API (оплата, CRM, доставка, нотификации):
+If the project integrates with external APIs (payments, CRM, delivery, notifications):
 
-В CLAUDE.md добавить секцию:
+Add a section to CLAUDE.md:
 ```markdown
 ## MOCK Mode
 
-ПЕРЕД ЛЮБОЙ ЗАДАЧЕЙ проверить config:
+BEFORE ANY TASK check the config:
 - MOCK_EXTERNAL_SERVICES = true
 - MOCK_PAYMENTS = true
 - MOCK_DELIVERY = true
 
-Если MOCK = false → ОСТАНОВИТЬ РАБОТУ, спросить пользователя.
+If MOCK = false → STOP WORKING, ask the user.
 ```
 
-Это предотвращает случайные запросы к реальным API при разработке.
+This prevents accidental requests to real APIs during development.
 
 ---
 
-## Docker шаблоны
+## Docker templates
 
-### Типовые контейнеры (Laravel)
+### Typical containers (Laravel)
 ```
 workspace   — CLI: composer, npm, artisan
-php-fpm     — PHP для HTTP запросов
+php-fpm     — PHP for HTTP requests
 nginx       — Reverse proxy
-mysql/pgsql — База данных
-redis       — Кэш, очереди, сессии
+mysql/pgsql — Database
+redis       — Cache, queues, sessions
 ```
 
-### Rootless Docker (если без root)
-Добавить в CLAUDE.md:
+### Rootless Docker (if you have no root)
+Add to CLAUDE.md:
 ```markdown
 ## Docker (Rootless)
-- HOST_UID и HOST_GID прокидываются в контейнеры
-- Volumes: bind-mount (./data/mysql) а не named volumes
-- APT: нужен `APT::Sandbox::User "root"` в Dockerfile
+- HOST_UID and HOST_GID are passed into the containers
+- Volumes: bind-mount (./data/mysql), not named volumes
+- APT: needs `APT::Sandbox::User "root"` in the Dockerfile
 ```
 
-### Команды
+### Commands
 ```bash
-# Выполнить в контейнере
+# Run inside the container
 docker compose exec workspace bash -c "php artisan migrate"
 
-# Логи
+# Logs
 docker compose logs -f php-fpm
 
-# Пересобрать
+# Rebuild
 docker compose build --no-cache workspace
 ```
 
 ---
 
-## Предметный эксперт: зачем и как
+## The domain expert: why and how
 
-### Проблема
-Claude знает PHP, Laravel, Vue — но не знает **твой бизнес**. Без предметного эксперта он может:
-- Создать бронирование без проверки на двойное бронирование
-- Не учесть что заказ нельзя отменить после оплаты
-- Пропустить валидацию специфичную для домена
+### The problem
+Claude knows PHP, Laravel, Vue — but it does not know **your business**. Without a domain
+expert it can:
+- Create a booking without checking for a double booking
+- Miss that an order cannot be cancelled after it is paid for
+- Skip validation specific to the domain
 
-### Решение
-Создай агента-эксперта который описывает:
-1. **Сущности** — что есть в системе, как связано
-2. **Бизнес-правила** — что можно, что нельзя
-3. **Критические потоки** — что не должно ломаться
-4. **Race conditions** — где возможны гонки и как защищаться
-5. **Терминология** — чтобы Claude говорил на языке домена
+### The solution
+Create an expert agent that describes:
+1. **Entities** — what exists in the system, how it relates
+2. **Business rules** — what is allowed, what is not
+3. **Critical flows** — what must not break
+4. **Race conditions** — where races are possible and how to guard against them
+5. **Terminology** — so that Claude speaks the language of the domain
 
-### Пример
-Для системы бронирования:
+### Example
+For a booking system:
 ```markdown
-## Критический поток: бронирование
-1. Проверка доступности слота → lockForUpdate()
-2. Создание записи → статус: pending
-3. Подтверждение → статус: confirmed
-4. RACE CONDITION: два пользователя одновременно → pessimistic locking обязательно
+## Critical flow: booking
+1. Check the slot is available → lockForUpdate()
+2. Create the record → status: pending
+3. Confirmation → status: confirmed
+4. RACE CONDITION: two users at once → pessimistic locking is mandatory
 
-## Бизнес-правила
-- Слот можно отменить до 24ч
-- Бронирование автоматически отменяется через 15 мин без подтверждения
-- Waitlist: если слот полный → добавить в очередь, уведомить при освобождении
+## Business rules
+- A slot can be cancelled up to 24h before
+- A booking is cancelled automatically after 15 min without confirmation
+- Waitlist: if the slot is full → add to the queue, notify when it frees up
 ```
 
-Шаблон: `.claude/agents/TEMPLATE-domain-expert.md`
+The template: `.claude/agents/TEMPLATE-domain-expert.md`
 
 ---
 
-## Как проект растёт
+## How a project grows
 
-### Неделя 1: Минимум
-- CLAUDE.md (описание + стек + структура)
+### Week 1: the minimum
+- CLAUDE.md (description + stack + layout)
 - settings.local.json (permissions)
-- Используешь `/develop` и `/review`
+- You use `/develop` and `/review`
 
-### Неделя 2-3: Правила
-- Добавляешь правила в CLAUDE.md по мере того как Claude косячит
-- Создаёшь предметного эксперта
-- Начинаешь `/orchestrate` для сложных фич
+### Weeks 2-3: the rules
+- You add rules to CLAUDE.md as Claude makes mistakes
+- You create a domain expert
+- You start using `/orchestrate` for complex features
 
-### Месяц+: Зрелая система
-- CLAUDE.md = полное описание архитектуры и бизнес-логики
-- 1-2 предметных эксперта
-- settings.md с правилами поведения
-- MEMORY.md с накопленным опытом
-- Проект "знает себя" и Claude работает предсказуемо
+### Month and beyond: a mature system
+- CLAUDE.md = a full description of the architecture and the business logic
+- 1-2 domain experts
+- settings.md with the behaviour rules
+- MEMORY.md with the experience you have accumulated
+- The project "knows itself" and Claude works predictably
 
 ---
 
-## Адаптация под другой стек
+## Adapting it to another stack
 
 ### Python/Django
-- Замени Laravel-паттерн на: `View → Serializer → Service → Repository → Model`
-- Агенты: переименуй backend-expert, замени правила
-- Тесты: pytest вместо PHPUnit
+- Replace the Laravel pattern with: `View → Serializer → Service → Repository → Model`
+- Agents: rename backend-expert, replace the rules
+- Tests: pytest instead of PHPUnit
 
 ### Node.js/Express
-- Паттерн: `Router → Middleware → Controller → Service → Repository → Model`
-- Агенты: аналогично
+- The pattern: `Router → Middleware → Controller → Service → Repository → Model`
+- Agents: the same way
 
-### Любой стек
-Что остаётся неизменным:
-- Координатор + Actor-Critic = работают везде
-- Architecture Validator = адаптируй чеклист
-- Code Critic = универсален
-- Предметный эксперт = про домен, не про стек
-- Правила поведения (settings.md) = универсальны
+### Any stack
+What stays the same:
+- Coordinator + Actor-Critic = they work anywhere
+- Architecture Validator = adapt the checklist
+- Code Critic = universal
+- The domain expert = about the domain, not the stack
+- The behaviour rules (settings.md) = universal
 
 ---
 
-## Лицензия
+## License
 
-MIT. Бери, копируй, адаптируй.
+MIT. Take it, copy it, adapt it.

@@ -1,113 +1,113 @@
-# Агенты и Скиллы — подробное руководство
+# Agents and Skills — the detailed guide
 
-## Два механизма расширения Claude Code
+## Two mechanisms for extending Claude Code
 
-Claude Code из коробки — один AI который делает всё сам. Это работает для простых задач. Для сложных — нужна специализация. Два механизма:
+Claude Code out of the box is one AI that does everything itself. That works for simple tasks. For complex ones you need specialisation. There are two mechanisms:
 
-| | Агенты (Agents) | Скиллы (Skills) |
+| | Agents | Skills |
 |---|---|---|
-| **Что это** | Суб-процессы Claude со своими правилами | Инструкции которые подгружаются в текущую сессию |
-| **Как работает** | Запускается отдельный Claude с отдельным контекстом | Текст скилла вставляется в контекст текущего Claude |
-| **Когда использовать** | Параллельная работа, изоляция, тяжёлые задачи | Быстрые действия, шаблоны, процедуры |
-| **Где хранятся** | `.claude/agents/` | `.claude/skills/` |
-| **Как вызывать** | Через Agent tool (Claude решает сам) | Через `/команду` (пользователь вызывает) |
-| **Контекст** | Свой (не видит основную сессию целиком) | Общий (работает в текущей сессии) |
-| **Параллельность** | Да — несколько агентов одновременно | Нет — один скилл за раз |
+| **What it is** | Claude subprocesses with their own rules | Instructions that are loaded into the current session |
+| **How it works** | A separate Claude is launched with a separate context | The skill's text is inserted into the current Claude's context |
+| **When to use it** | Parallel work, isolation, heavy tasks | Quick actions, templates, procedures |
+| **Where they live** | `.claude/agents/` | `.claude/skills/` |
+| **How to call one** | Through the Agent tool (Claude decides itself) | Through `/command` (the user calls it) |
+| **Context** | Its own (it does not see the whole main session) | Shared (it works in the current session) |
+| **Parallelism** | Yes — several agents at once | No — one skill at a time |
 
 ---
 
-## Агенты (Agents)
+## Agents
 
-### Что это
+### What they are
 
-Агент — это отдельный экземпляр Claude который запускается как суб-процесс. У него:
-- Свой системный промпт (файл `.claude/agents/XX-name.md`)
-- Свой набор инструментов (Read, Write, Edit, Bash, etc.)
-- Своя модель (Opus для сложного, Sonnet для простого)
-- Свой контекст (не видит всю историю основной сессии)
+An agent is a separate instance of Claude launched as a subprocess. It has:
+- Its own system prompt (the file `.claude/agents/XX-name.md`)
+- Its own set of tools (Read, Write, Edit, Bash, etc.)
+- Its own model (Opus for the hard work, Sonnet for the simple work)
+- Its own context (it does not see the main session's whole history)
 
-**Аналогия:** Ты — менеджер проекта. Агенты — твоя команда. Ты даёшь задачу backend-разработчику, он делает и возвращает результат. Ты не диктуешь каждую строчку — даёшь задачу и контекст.
+**An analogy:** you are the project manager. The agents are your team. You give a task to the backend developer, they do it and hand back the result. You do not dictate every line — you give the task and the context.
 
-### Как создать агента
+### How to create an agent
 
-Файл `.claude/agents/XX-name.md`:
+The file `.claude/agents/XX-name.md`:
 
 ```markdown
 ---
 name: backend-expert
-description: Laravel backend разработчик
+description: Laravel backend developer
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: opus
 ---
 
 # Backend Expert
 
-## Роль
-Ты — senior Laravel разработчик. Пишешь код по паттерну:
+## Role
+You are a senior Laravel developer. You write code following the pattern:
 Controller → FormRequest → DTO → Service → Repository → Model
 
-## Правила
-- Business logic только в Services
-- DB queries только через Repositories
-- Никакого mass assignment
+## Rules
+- Business logic only in Services
+- DB queries only through Repositories
+- No mass assignment
 [...]
 
-## Чеклист перед ответом
-- [ ] Код следует архитектурному паттерну
-- [ ] Нет hardcoded значений
-- [ ] Eager loading где нужно
+## Checklist before answering
+- [ ] The code follows the architectural pattern
+- [ ] No hardcoded values
+- [ ] Eager loading where it is needed
 ```
 
-### Frontmatter (заголовок)
+### The frontmatter
 
 ```yaml
 ---
-name: agent-name          # Уникальное имя
-description: Описание     # Что делает (одна строка)
-tools: Read, Write, ...   # Какие инструменты доступны
-model: opus               # Модель: opus (мощнее) или sonnet (быстрее/дешевле)
-skills: sequential         # Дополнительные навыки (опционально)
+name: agent-name          # A unique name
+description: Description  # What it does (one line)
+tools: Read, Write, ...   # Which tools are available
+model: opus               # The model: opus (stronger) or sonnet (faster/cheaper)
+skills: sequential        # Extra skills (optional)
 ---
 ```
 
-### Доступные инструменты (tools)
+### The available tools
 
-| Tool | Что делает | Когда давать |
-|------|-----------|-------------|
-| `Read` | Читать файлы | Почти всегда |
-| `Write` | Создавать файлы | Когда агент пишет код |
-| `Edit` | Редактировать файлы | Когда агент правит код |
-| `Grep` | Поиск по содержимому | Для исследования кодовой базы |
-| `Glob` | Поиск файлов по паттерну | Для навигации по проекту |
-| `Bash` | Выполнять команды | Осторожно — можно ограничить |
-| `Agent` | Запускать других агентов | Только для координатора |
-| `WebSearch` | Поиск в интернете | Для исследования/отладки |
-| `WebFetch` | Загрузка веб-страниц | Для документации |
+| Tool | What it does | When to grant it |
+|------|--------------|------------------|
+| `Read` | Read files | Almost always |
+| `Write` | Create files | When the agent writes code |
+| `Edit` | Edit files | When the agent changes code |
+| `Grep` | Search by content | For exploring the codebase |
+| `Glob` | Find files by pattern | For navigating the project |
+| `Bash` | Run commands | Carefully — it can be restricted |
+| `Agent` | Launch other agents | Only for the coordinator |
+| `WebSearch` | Search the internet | For research/debugging |
+| `WebFetch` | Fetch web pages | For documentation |
 
-**Принцип:** давай агенту минимум необходимых инструментов. Критику не нужен Write — он только читает и анализирует. Координатору нужен Agent — он запускает других.
+**The principle:** give an agent the minimum set of tools it needs. The critic does not need Write — it only reads and analyses. The coordinator needs Agent — it launches the others.
 
-### Выбор модели
+### Choosing the model
 
-| Модель | Когда использовать | Стоимость |
-|--------|-------------------|-----------|
-| **opus** | Генерация кода, сложная логика, архитектурные решения | Дороже, медленнее |
-| **sonnet** | Анализ, валидация, планирование, review | Дешевле, быстрее |
-| **haiku** | Простые задачи, форматирование, парсинг | Самый дешёвый |
+| Model | When to use it | Cost |
+|-------|----------------|------|
+| **opus** | Code generation, complex logic, architectural decisions | More expensive, slower |
+| **sonnet** | Analysis, validation, planning, review | Cheaper, faster |
+| **haiku** | Simple tasks, formatting, parsing | The cheapest |
 
-**Практика:** backend-expert и frontend-expert на Opus (пишут код), остальные на Sonnet (анализируют).
+**In practice:** backend-expert and frontend-expert on Opus (they write code), the rest on Sonnet (they analyse).
 
-### Как Claude выбирает агента
+### How Claude picks an agent
 
-Claude читает `description` каждого агента и сам решает кого запустить на основе задачи. Или ты можешь указать явно через slash-команду (`/develop` → backend-expert).
+Claude reads each agent's `description` and decides itself which one to launch, based on the task. Or you can say so explicitly through a slash command (`/develop` → backend-expert).
 
-### Как агенты общаются
+### How agents communicate
 
-Агенты **не общаются напрямую**. Схема:
+Agents **do not talk to each other directly**. The scheme:
 
 ```
-Пользователь → Claude (основная сессия)
+User → Claude (the main session)
                   ↓
-              Координатор (агент)
+              Coordinator (an agent)
                   ↓
     ┌─────────────┼─────────────┐
     ↓             ↓             ↓
@@ -115,268 +115,268 @@ backend-expert  db-expert   frontend-expert
     ↓             ↓             ↓
     └─────────────┼─────────────┘
                   ↓
-              Результаты → Claude → Пользователь
+              Results → Claude → User
 ```
 
-Координатор запускает агентов, собирает результаты, передаёт дальше.
+The coordinator launches the agents, collects the results and passes them on.
 
 ---
 
-## Агенты в стартер-паке
+## The agents in the starter pack
 
-### 00-coordinator (Оркестратор)
+### 00-coordinator (the orchestrator)
 
-**Модель:** Opus
-**Роль:** Единственная точка входа для сложных задач. Декомпозирует, планирует, делегирует.
-**Вызов:** `/orchestrate`
+**Model:** Opus
+**Role:** the single entry point for complex tasks. It decomposes, plans, delegates.
+**Call:** `/orchestrate`
 
 ```
-Пользователь: "Добавь систему уведомлений"
+User: "Add a notification system"
     ↓
-Координатор:
-  1. Читает CLAUDE.md, docs/
-  2. Разбивает на подзадачи
-  3. Phase 1: db-expert (схема) + backend-expert (API)
+The coordinator:
+  1. Reads CLAUDE.md, docs/
+  2. Breaks it into subtasks
+  3. Phase 1: db-expert (schema) + backend-expert (API)
   4. Phase 2: frontend-expert (UI)
-  5. Phase 3: test-expert (тесты)
+  5. Phase 3: test-expert (tests)
   6. Phase 4: architecture-validator + code-critic
-  7. Если critic < 70 → исправления → повторная проверка
-  8. Отчёт пользователю
+  7. If critic < 70 → fixes → re-check
+  8. Report to the user
 ```
 
 ### 01-backend-expert
 
-**Модель:** Opus
-**Роль:** Пишет PHP/Laravel код по архитектурному паттерну.
-**Вызов:** `/develop`
+**Model:** Opus
+**Role:** writes PHP/Laravel code following the architectural pattern.
+**Call:** `/develop`
 
-Знает: Controllers, FormRequests, DTOs, Services, Repositories, Models, Jobs, Resources, Enums, Exceptions. Следит за SOLID, DI, нет mass assignment, нет Facades в бизнес-логике.
+Knows: Controllers, FormRequests, DTOs, Services, Repositories, Models, Jobs, Resources, Enums, Exceptions. Watches SOLID, DI, no mass assignment, no Facades in business logic.
 
 ### 02-frontend-expert
 
-**Модель:** Opus
-**Роль:** Пишет Vue.js/React код.
-**Вызов:** `/frontend`
+**Model:** Opus
+**Role:** writes Vue.js/React code.
+**Call:** `/frontend`
 
-Знает: Composition API, `<script setup>`, Pinia, Tailwind, accessibility, loading/error states. Запрещено: Options API, v-html с пользовательскими данными, hardcoded переводы.
+Knows: Composition API, `<script setup>`, Pinia, Tailwind, accessibility, loading/error states. Forbidden: Options API, v-html with user data, hardcoded translations.
 
 ### 03-db-expert
 
-**Модель:** Sonnet
-**Роль:** Проектирование БД, миграции, оптимизация.
+**Model:** Sonnet
+**Role:** database design, migrations, optimization.
 
-Знает: MySQL/PostgreSQL, индексы, foreign keys, JSON-колонки, full-text search, N+1 prevention, lockForUpdate для race conditions.
+Knows: MySQL/PostgreSQL, indexes, foreign keys, JSON columns, full-text search, N+1 prevention, lockForUpdate for race conditions.
 
 ### 04-devops-expert
 
-**Модель:** Sonnet
-**Роль:** Docker, деплой, серверы, CI/CD.
+**Model:** Sonnet
+**Role:** Docker, deployment, servers, CI/CD.
 
-Знает: docker-compose, Dockerfile, rootless Docker, Nginx/Apache, SSH, nohup, деплой-процедуры, rollback. НИКОГДА: `docker compose down -v`.
+Knows: docker-compose, Dockerfile, rootless Docker, Nginx/Apache, SSH, nohup, deployment procedures, rollback. NEVER: `docker compose down -v`.
 
 ### 05-test-expert
 
-**Модель:** Sonnet
-**Роль:** Пишет тесты.
-**Вызов:** `/test`
+**Model:** Sonnet
+**Role:** writes tests.
+**Call:** `/test`
 
-Знает: PHPUnit (unit + feature), Jest (Vue), factories, mocks, coverage goals (100% critical, 80% services, 60% overall).
+Knows: PHPUnit (unit + feature), Jest (Vue), factories, mocks, coverage goals (100% critical, 80% services, 60% overall).
 
 ### 06-architecture-validator
 
-**Модель:** Sonnet
-**Роль:** Проверяет код по чеклисту паттернов.
-**Вызов:** `/validate`
+**Model:** Sonnet
+**Role:** checks the code against the pattern checklist.
+**Call:** `/validate`
 
-Проверяет каждый слой: Controller (тонкий?), FormRequest (toDTO?), Service (нет DB?), Repository (нет логики?), Model (нет $fillable?), DTO (readonly?). Выдаёт score 0-100.
+Checks every layer: Controller (thin?), FormRequest (toDTO?), Service (no DB?), Repository (no logic?), Model (no $fillable?), DTO (readonly?). Produces a score of 0-100.
 
 ### 07-code-critic
 
-**Модель:** Sonnet
-**Роль:** Adversarial review — ищет что сломается.
-**Вызов:** `/review`
+**Model:** Sonnet
+**Role:** adversarial review — it looks for what will break.
+**Call:** `/review`
 
-Проверяет: OWASP Top 10, баги, performance, N+1, race conditions, frontend↔backend контракт, data compatibility. Вердикт: APPROVE (≥70) / REQUEST_CHANGES / BLOCK (<50).
+Checks: OWASP Top 10, bugs, performance, N+1, race conditions, the frontend↔backend contract, data compatibility. Verdict: APPROVE (≥70) / REQUEST_CHANGES / BLOCK (<50).
 
 ### 08-api-architect
 
-**Модель:** Opus
-**Роль:** Проектирует REST API — endpoints, HTTP-методы, status codes, request/response контракты.
+**Model:** Opus
+**Role:** designs the REST API — endpoints, HTTP methods, status codes, request/response contracts.
 
-Знает: RESTful conventions, API versioning (/api/v1), status codes, error format, naming conventions (plural nouns, kebab-case). Работает в паре с backend-expert: архитект проектирует → expert реализует.
+Knows: RESTful conventions, API versioning (/api/v1), status codes, error format, naming conventions (plural nouns, kebab-case). Works in a pair with backend-expert: the architect designs → the expert implements.
 
 ### 09-integrations-expert
 
-**Модель:** Opus
-**Роль:** Интеграция с внешними сервисами — APIs, webhooks, очереди.
+**Model:** Opus
+**Role:** integration with external services — APIs, webhooks, queues.
 
-Знает: Interface + Mock + Real паттерн, Service Provider binding для mock/real переключения, timeout на каждый запрос, custom exceptions для недоступности сервисов. Обязательно: кредиты только через .env, логи без PII.
+Knows: the Interface + Mock + Real pattern, Service Provider binding for mock/real switching, a timeout on every request, custom exceptions for service unavailability. Mandatory: credentials only through .env, logs without PII.
 
 ### 10-kafka-expert
 
-**Модель:** Opus
-**Роль:** Apache Kafka интеграция — producers, consumers, Schema Registry.
+**Model:** Opus
+**Role:** Apache Kafka integration — producers, consumers, Schema Registry.
 
-Знает: RdKafka, SASL_SSL, Confluent wire format, consumer groups, dead-letter queues. Producer/Consumer — отдельные классы, не в Services. Schema validation перед отправкой. Config через .env.
+Knows: RdKafka, SASL_SSL, Confluent wire format, consumer groups, dead-letter queues. Producer/Consumer are separate classes, not in Services. Schema validation before producing. Config through .env.
 
 ### 11-s3-expert
 
-**Модель:** Opus
-**Роль:** Файловое хранилище — S3, Yandex Object Storage, MinIO.
+**Model:** Opus
+**Role:** file storage — S3, Yandex Object Storage, MinIO.
 
-Знает: config/filesystems.php, signed URLs, `guessExtension()` (NEVER `getClientOriginalExtension()`), случайные имена файлов (`bin2hex(random_bytes(16))`), FormRequest валидация MIME. Никогда не отдавать файлы напрямую — только через Laravel route.
+Knows: config/filesystems.php, signed URLs, `guessExtension()` (NEVER `getClientOriginalExtension()`), random file names (`bin2hex(random_bytes(16))`), FormRequest MIME validation. Never serve files directly — only through a Laravel route.
 
 ### TEMPLATE-domain-expert
 
-**Модель:** По задаче
-**Роль:** Шаблон для предметного эксперта — знает бизнес-логику проекта.
+**Model:** task-dependent
+**Role:** the template for a domain expert — it knows the project's business logic.
 
-Заполняешь: сущности, бизнес-правила, критические потоки, race conditions, терминологию. Другие агенты обращаются к нему за контекстом.
+You fill in: entities, business rules, critical flows, race conditions, terminology. The other agents consult it for context.
 
 ---
 
-## Скиллы (Skills)
+## Skills
 
-### Что это
+### What they are
 
-Скилл — это markdown-файл с инструкциями который подгружается в текущую сессию Claude по команде. В отличие от агента, скилл **не создаёт отдельный процесс** — он расширяет текущий Claude.
+A skill is a markdown file of instructions that is loaded into the current Claude session on command. Unlike an agent, a skill **does not create a separate process** — it extends the current Claude.
 
-**Аналогия:** Агент — это вызвать коллегу. Скилл — это открыть инструкцию и следовать ей самому.
+**An analogy:** an agent is calling a colleague in. A skill is opening the manual and following it yourself.
 
-### Как создать скилл
+### How to create a skill
 
-Файл `.claude/skills/skill-name/SKILL.md`:
+The file `.claude/skills/skill-name/SKILL.md`:
 
 ```markdown
 ---
 name: deploy
-description: Процедура деплоя на продакшн
+description: The production deployment procedure
 ---
 
 # Deploy Procedure
 
-## Перед деплоем
-1. Все тесты зелёные (`php artisan test`)
-2. Code review пройден
-3. Бэкап БД на проде
+## Before the deployment
+1. All tests green (`php artisan test`)
+2. Code review passed
+3. Database backup on production
 
-## Деплой
+## The deployment
 1. `git push origin main`
-2. SSH на сервер: `ssh user@host`
+2. SSH to the server: `ssh user@host`
 3. `cd /path/to/project && git pull`
 4. `php artisan migrate --force`
 5. `php artisan config:cache`
 6. `php artisan route:cache`
 7. `php artisan queue:restart`
 
-## После деплоя
-1. Проверить главную страницу
-2. Проверить API endpoints
-3. Мониторинг ошибок 15 минут
+## After the deployment
+1. Check the home page
+2. Check the API endpoints
+3. Watch the errors for 15 minutes
 
-## Откат
+## Rollback
 1. `git revert HEAD`
 2. `php artisan migrate:rollback`
-3. Повторить кэширование
+3. Redo the caching
 ```
 
-### Структура директории
+### The directory structure
 
 ```
 .claude/
 └── skills/
     └── skill-name/
-        ├── SKILL.md          # Основной файл (обязательно)
-        └── references/       # Дополнительные материалы (опционально)
+        ├── SKILL.md          # The main file (mandatory)
+        └── references/       # Extra material (optional)
             ├── checklist.md
             └── examples.md
 ```
 
-### Как вызвать скилл
+### How to call a skill
 
 ```
 > /deploy
 ```
 
-Claude подгружает содержимое `SKILL.md` и следует инструкциям.
+Claude loads the contents of `SKILL.md` and follows the instructions.
 
-### Когда использовать скилл, а не агента
+### When to use a skill rather than an agent
 
-| Ситуация | Что использовать |
-|----------|-----------------|
-| Написать код | **Агент** (backend-expert) |
-| Процедура деплоя | **Скилл** (пошаговая инструкция) |
-| Code review | **Агент** (code-critic, нужна изоляция) |
-| Генерация changelog | **Скилл** (шаблон + текущий контекст) |
-| Параллельная работа | **Агенты** (каждый в своём процессе) |
-| Чеклист перед релизом | **Скилл** (последовательные шаги) |
-| Анализ кодовой базы | **Агент** (отдельный контекст, не засоряет основной) |
+| Situation | What to use |
+|-----------|-------------|
+| Writing code | **Agent** (backend-expert) |
+| A deployment procedure | **Skill** (a step-by-step instruction) |
+| Code review | **Agent** (code-critic, isolation is needed) |
+| Generating a changelog | **Skill** (a template + the current context) |
+| Parallel work | **Agents** (each in its own process) |
+| A pre-release checklist | **Skill** (sequential steps) |
+| Analysing the codebase | **Agent** (a separate context, it does not clutter the main one) |
 
-### Примеры полезных скиллов
+### Examples of useful skills
 
-**Deploy** — процедура деплоя (шаги, проверки, откат)
+**Deploy** — the deployment procedure (steps, checks, rollback)
 
-**Hotfix** — экстренное исправление (минимальный процесс, быстрый деплой)
+**Hotfix** — an emergency fix (the minimal process, a fast deployment)
 
-**New-feature** — чеклист для новой фичи (от планирования до review)
+**New-feature** — a checklist for a new feature (from planning to review)
 
-**Onboarding** — инструкция для нового разработчика (стек, архитектура, как запустить)
+**Onboarding** — instructions for a new developer (the stack, the architecture, how to run it)
 
-**Incident** — процедура при инциденте (диагностика, фикс, постмортем)
+**Incident** — the incident procedure (diagnosis, fix, postmortem)
 
 ---
 
-## Команды (Commands) vs Скиллы (Skills)
+## Commands vs Skills
 
-В Claude Code есть два похожих механизма:
+Claude Code has two similar mechanisms:
 
 ### Commands (`.claude/commands/`)
 
 ```markdown
 # .claude/commands/develop.md
-Запусти агента backend-expert для этой задачи.
-Используй паттерн Controller → FormRequest → DTO → Service → Repository → Model.
-После — обязательно /review.
+Launch the backend-expert agent for this task.
+Use the Controller → FormRequest → DTO → Service → Repository → Model pattern.
+Afterwards — /review, without exception.
 ```
 
-**Вызов:** `/develop`
-**Суть:** Короткая инструкция, обычно запускает агента или задаёт режим работы.
+**Call:** `/develop`
+**The essence:** a short instruction that usually launches an agent or sets a working mode.
 
 ### Skills (`.claude/skills/name/SKILL.md`)
 
-Более сложная структура с frontmatter, references, и подробными инструкциями.
+A more complex structure with frontmatter, references, and detailed instructions.
 
-**Вызов:** `/skill-name`
-**Суть:** Полноценная процедура с контекстом и шагами.
+**Call:** `/skill-name`
+**The essence:** a full procedure with context and steps.
 
-### Что выбрать
+### Which to choose
 
-- **Одна строка "запусти такого-то агента"** → Command
-- **Процедура из 10+ шагов с контекстом** → Skill
-- **Не уверен** → Начни с Command, если станет сложно — переведи в Skill
+- **A single line, "launch such-and-such agent"** → Command
+- **A procedure of 10+ steps with context** → Skill
+- **Not sure** → start with a Command; if it gets complicated, turn it into a Skill
 
 ---
 
-## Практика: собрать систему с нуля
+## In practice: building the system from scratch
 
-### Минимальная конфигурация (1 день)
+### The minimal configuration (1 day)
 
 ```
 .claude/
 ├── settings.local.json      # Permissions
 ├── hooks/
-│   └── on-every-message.sh  # Напоминание про review
+│   └── on-every-message.sh  # A reminder about the review
 └── commands/
-    ├── develop.md            # "Пиши код по паттерну"
-    └── review.md             # "Проверь код"
+    ├── develop.md            # "Write code following the pattern"
+    └── review.md             # "Check the code"
 ```
 
-### Средняя конфигурация (1 неделя)
+### The medium configuration (1 week)
 
 ```
 .claude/
 ├── settings.local.json
-├── settings.md               # Правила поведения
+├── settings.md               # Behaviour rules
 ├── hooks/
 │   ├── on-every-message.sh
 │   └── check-critic.sh
@@ -390,7 +390,7 @@ Claude подгружает содержимое `SKILL.md` и следует и
     └── validate.md
 ```
 
-### Полная конфигурация (стартер-пак)
+### The full configuration (the starter pack)
 
 ```
 .claude/
@@ -399,6 +399,8 @@ Claude подгружает содержимое `SKILL.md` и следует и
 ├── hooks/
 │   ├── on-every-message.sh
 │   ├── check-critic.sh
+│   ├── bash-output-guard.sh
+│   ├── context-budget-guard.sh
 │   └── generate-wiki.sh
 ├── agents/
 │   ├── 00-coordinator.md
@@ -419,9 +421,13 @@ Claude подгружает содержимое `SKILL.md` и следует и
 │   ├── orchestrate.md
 │   ├── develop.md
 │   ├── frontend.md
+│   ├── api-design.md
+│   ├── integrate.md
+│   ├── kafka.md
+│   ├── storage.md
 │   ├── review.md
-│   ├── validate.md
-│   └── test.md
+│   ├── test.md
+│   └── validate.md
 └── skills/
     └── deploy/
         └── SKILL.md
@@ -431,33 +437,33 @@ Claude подгружает содержимое `SKILL.md` и следует и
 
 ## FAQ
 
-### "Агенты тратят больше токенов?"
+### "Do agents burn more tokens?"
 
-Да. Каждый агент — отдельный контекст, отдельные запросы к API. Но экономия времени и качества перекрывает стоимость. Один правильно написанный код дешевле трёх переделок.
+Yes. Every agent is a separate context, separate API requests. But the time and quality saved outweigh the cost. One piece of correctly written code is cheaper than three rewrites.
 
-### "Можно без агентов?"
+### "Can I manage without agents?"
 
-Можно. CLAUDE.md + хуки + команды уже дают 80% пользы. Агенты — для масштаба: когда задачи сложные и нужна специализация.
+You can. CLAUDE.md + hooks + commands already give you 80% of the benefit. Agents are for scale: when the tasks are complex and specialisation is needed.
 
-### "Агент может запустить другого агента?"
+### "Can an agent launch another agent?"
 
-Да, если у него есть tool `Agent`. Обычно это только координатор. Остальные агенты не должны запускать друг друга — это создаёт хаос.
+Technically yes, if it has the `Agent` tool — but in this pack it must not. The depth is exactly one level: human → coordinator → agent → report. An agent that needs another one writes so as a line in its report and stops; a human makes the decision. The measurement behind this is in `PITFALLS.md` §10.
 
-### "Скилл может запустить агента?"
+### "Can a skill launch an agent?"
 
-Нет напрямую. Скилл — это инструкция для текущего Claude. Но в инструкции можно написать "запусти агента backend-expert" и Claude сделает это.
+Not directly. A skill is an instruction for the current Claude. But the instruction can say "launch the backend-expert agent" and Claude will do it.
 
-### "Как отладить агента?"
+### "How do I debug an agent?"
 
-1. Запусти вручную: напиши в Claude "запусти агента backend-expert с задачей X"
-2. Посмотри что он делает — Claude покажет результат
-3. Если делает не то — поправь инструкции в файле агента
-4. Итерируй: правь → запускай → смотри результат
+1. Run it by hand: tell Claude "launch the backend-expert agent with task X"
+2. Watch what it does — Claude will show the result
+3. If it does the wrong thing — correct the instructions in the agent's file
+4. Iterate: edit → run → look at the result
 
-### "Сколько агентов нужно?"
+### "How many agents do I need?"
 
-Для маленького проекта: 2-3 (backend-expert, code-critic, может db-expert).
-Для среднего: 5-6 (+ coordinator, frontend-expert, test-expert).
-Для большого: все 12 + domain-expert (включая api-architect, integrations, kafka, s3).
+For a small project: 2-3 (backend-expert, code-critic, maybe db-expert).
+For a medium one: 5-6 (+ coordinator, frontend-expert, test-expert).
+For a large one: all 12 + domain-expert (including api-architect, integrations, kafka, s3).
 
-Не создавай агентов "про запас". Добавляй когда появляется реальная потребность.
+Do not create agents "just in case". Add one when a real need appears.

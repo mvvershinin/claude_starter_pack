@@ -94,6 +94,6 @@ final class ExternalServiceUnavailableException extends RuntimeException impleme
 
     public function getHttpStatusCode(): int { return 503; }
     public function getErrorCode(): string { return 'service_unavailable'; }
-    public function getDefaultMessage(): string { return 'Сервис временно недоступен'; }
+    public function getDefaultMessage(): string { return 'Service temporarily unavailable'; }
 }
 ```

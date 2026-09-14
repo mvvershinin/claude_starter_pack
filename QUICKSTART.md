@@ -1,24 +1,26 @@
-# Claude Code: Быстрый старт для тех, кто совсем не в теме
+# Claude Code: a quick start for people entirely new to it
 
-> Эта инструкция для тех, кто пользуется AI в IDE как "умным автокомплитом" (Copilot, Windsurf, Cursor) и не слышал про агентскую разработку. Если ты уже знаешь что такое CLAUDE.md и мульти-агентная система — переходи к README.md.
+**English** · [Русский](QUICKSTART.ru.md)
 
----
-
-## Что такое Claude Code
-
-**Claude Code** — это CLI-инструмент от Anthropic (создатели Claude). Работает в терминале, не в IDE. Это **не автокомплит и не чат-окно** — это агент, который:
-
-- Читает файлы проекта, понимает структуру и контекст
-- Сам выполняет команды (git, docker, npm, composer, etc.)
-- Редактирует файлы с пониманием архитектуры
-- Запускает других агентов (суб-агентов) для сложных задач
-- Помнит правила проекта и следует им
-
-**Аналогия:** Copilot/Windsurf — это стажёр который подсказывает следующую строчку. Claude Code — это senior-разработчик который читает ТЗ, проектирует решение, пишет код, запускает тесты и делает code review.
+> This guide is for people who use AI in an IDE as a "smart autocomplete" (Copilot, Windsurf, Cursor) and have never heard of agentic development. If you already know what CLAUDE.md and a multi-agent system are — go to [README.md](README.md).
 
 ---
 
-## Как это выглядит
+## What Claude Code is
+
+**Claude Code** is a CLI tool from Anthropic (the makers of Claude). It runs in the terminal, not in an IDE. It is **not an autocomplete and not a chat window** — it is an agent that:
+
+- Reads the project's files, understands the structure and the context
+- Runs commands itself (git, docker, npm, composer, etc.)
+- Edits files with an understanding of the architecture
+- Launches other agents (subagents) for complex tasks
+- Remembers the project's rules and follows them
+
+**An analogy:** Copilot/Windsurf is an intern who suggests the next line. Claude Code is a senior developer who reads the spec, designs the solution, writes the code, runs the tests and does the code review.
+
+---
+
+## What it looks like
 
 ```
 $ claude
@@ -27,225 +29,230 @@ $ claude
 │ /help for commands               │
 ╰──────────────────────────────────╯
 
-> Добавь эндпоинт для получения списка заказов с пагинацией и фильтрацией по статусу
+> Add an endpoint that returns a list of orders with pagination and a status filter
 
-Claude читает routes/api.php, смотрит существующие контроллеры, создаёт:
-- Controller (тонкий, только HTTP)
-- FormRequest (валидация + DTO)
-- DTO (типизированная модель данных)
-- Service (бизнес-логика)
-- Repository (запросы к БД)
-- Resource (формат ответа API)
-- Миграцию (если нужна)
-- Тест
+Claude reads routes/api.php, looks at the existing controllers, and creates:
+- Controller (thin, HTTP only)
+- FormRequest (validation + DTO)
+- DTO (a typed data model)
+- Service (business logic)
+- Repository (database queries)
+- Resource (the API response shape)
+- A migration (if one is needed)
+- A test
 
-Всё по паттерну проекта, без напоминаний.
+All following the project's pattern, without being reminded.
 ```
 
 ---
 
-## Ключевые отличия от Copilot/Windsurf/Cursor
+## The key differences from Copilot/Windsurf/Cursor
 
 | | Copilot/Windsurf | Claude Code |
 |---|---|---|
-| **Где работает** | В IDE | В терминале |
-| **Что видит** | Текущий файл + соседние | Весь проект + правила + историю |
-| **Что умеет** | Дописывать код, отвечать на вопросы | Выполнять задачи от начала до конца |
-| **Контекст** | ~файл | Весь проект + CLAUDE.md (правила) |
-| **Агенты** | Нет | Да — специализированные суб-агенты |
-| **Команды** | Нет | Slash-команды (/develop, /review, /test) |
-| **Архитектура** | Не следит | Валидирует по правилам проекта |
-| **Code review** | Нет | Встроенный adversarial review |
+| **Where it runs** | In the IDE | In the terminal |
+| **What it sees** | The current file + neighbours | The whole project + the rules + the history |
+| **What it can do** | Complete code, answer questions | Carry out tasks from beginning to end |
+| **Context** | ~one file | The whole project + CLAUDE.md (the rules) |
+| **Agents** | No | Yes — specialised subagents |
+| **Commands** | No | Slash commands (/develop, /review, /test) |
+| **Architecture** | Does not watch it | Validates against the project's rules |
+| **Code review** | No | A built-in adversarial review |
 
 ---
 
-## Что такое агентская разработка
+## What agentic development is
 
-Обычный подход: ты пишешь код, AI подсказывает.
+The usual approach: you write the code, the AI suggests.
 
-Агентский подход: ты описываешь **что нужно**, AI **делает**. При этом:
+The agentic approach: you describe **what is needed**, the AI **does it**. Along the way:
 
-1. **CLAUDE.md** — "конституция" проекта. Описывает архитектуру, правила, запреты. Claude читает этот файл при каждом запуске и следует ему.
+1. **CLAUDE.md** — the project's "constitution". It describes the architecture, the rules, the prohibitions. Claude reads this file on every launch and follows it.
 
-2. **Агенты** — специализированные роли. Вместо одного "AI помощника" — команда экспертов:
-   - **Координатор** — разбивает сложную задачу на подзадачи
-   - **Backend-эксперт** — пишет серверный код
-   - **Frontend-эксперт** — пишет клиентский код
-   - **DB-эксперт** — проектирует базу и запросы
-   - **Архитектурный валидатор** — проверяет что код соответствует паттернам
-   - **Code Critic** — ищет баги, уязвимости, проблемы производительности
-   - **Предметный эксперт** — понимает домен (бухгалтерия, медицина, логистика...)
+2. **Agents** — specialised roles. Instead of a single "AI assistant" — a team of experts:
+   - **Coordinator** — breaks a complex task into subtasks
+   - **Backend expert** — writes the server-side code
+   - **Frontend expert** — writes the client-side code
+   - **DB expert** — designs the database and the queries
+   - **Architecture validator** — checks that the code follows the patterns
+   - **Code Critic** — hunts for bugs, vulnerabilities, performance problems
+   - **Domain expert** — understands the domain (accounting, medicine, logistics…)
 
-3. **Actor-Critic** — каждый написанный код **автоматически** проходит через "критика" который ищет проблемы. Если критик нашёл баги — агент сам исправляет и отдаёт на повторную проверку. Цикл продолжается до APPROVE. Ты получаешь только проверенный код. Это не опционально — это часть процесса.
+3. **Actor-Critic** — every piece of code written goes **automatically** through a "critic" that looks for problems. If the critic found bugs, the agent fixes them itself and hands the work back for another check. The loop continues until APPROVE. You only ever receive reviewed code. This is not optional — it is part of the process.
 
-4. **Slash-команды** — быстрый запуск нужного агента:
+4. **Slash commands** — a quick way to launch the agent you need:
    ```
-   /orchestrate  — спланировать сложную задачу
-   /develop     — написать backend код
-   /frontend    — написать frontend код
-   /review      — code review
-   /validate    — проверить архитектуру
-   /test        — написать тесты
+   /orchestrate  — plan a complex task
+   /develop      — write backend code
+   /frontend     — write frontend code
+   /review       — code review
+   /validate     — check the architecture
+   /test         — write tests
    ```
 
 ---
 
-## Как начать (пошагово)
+## How to get going (step by step)
 
-### Шаг 1: Установка Claude Code
+### Step 1: Install Claude Code
 
 ```bash
-# Нужен Node.js 18+
+# Node.js 18+ is required
 npm install -g @anthropic-ai/claude-code
 
-# Авторизация (нужна подписка Claude Pro/Max или API ключ)
+# Authorization (a Claude Pro/Max subscription or an API key is required)
 claude auth
 ```
 
-### Шаг 2: Скопировать стартер-пак в проект
+### Step 2: Copy the starter pack into your project
 
 ```bash
-# Клонировать стартер-пак
+# Clone the starter pack
 git clone https://github.com/mvvershinin/claude_starter_pack.git
 
-# Скопировать конфиг в свой проект
+# Copy the config into your own project
 cp -r claude_starter_pack/.claude /path/to/your/project/
 cp claude_starter_pack/CLAUDE.md /path/to/your/project/
 
-# Активировать настройки (permissions + hooks)
+# Activate the settings (permissions + hooks)
 cd /path/to/your/project
 cp .claude/settings.local.json.example .claude/settings.local.json
 ```
 
-### Шаг 3: Заполнить CLAUDE.md
+### Step 3: Fill in CLAUDE.md
 
-Открой `CLAUDE.md` в своём проекте. Это шаблон — заполни:
+Open `CLAUDE.md` in your project. It is a template — fill in:
 
-1. **Описание проекта** — что делает, для кого
-2. **Технологии** — Laravel 11, Vue 3, PostgreSQL, etc.
-3. **Структура** — какие папки за что отвечают
-4. **Docker** — если используется, какие контейнеры
-5. **Сервер** — как деплоить (заполнять осторожно, это текстовый файл)
+1. **A description of the project** — what it does, who for
+2. **Technologies** — Laravel 11, Vue 3, PostgreSQL, etc.
+3. **The layout** — which folder is responsible for what
+4. **Docker** — if it is used, which containers
+5. **The server** — how to deploy (fill this in carefully, it is a plain text file)
 
-**Чем подробнее CLAUDE.md — тем умнее работает Claude.** Это не README для людей — это инструкция для AI.
+**The more detailed CLAUDE.md is, the smarter Claude works.** This is not a README for people — it is an instruction for the AI.
 
-### Шаг 4: Хуки (автоматический контроль)
+### Step 4: Hooks (automatic enforcement)
 
-В стартер-паке есть хуки — скрипты которые автоматически контролируют Claude:
+The starter pack ships hooks — scripts that keep Claude in line automatically:
 
-- **При каждом сообщении** — напоминает про обязательный code review
-- **При завершении** — проверяет что критик был запущен, если код менялся
+- **On every message** — reminds it about the mandatory code review
+- **When the session ends** — checks that the critic was run, if code changed
+- **Before a shell command** — blocks reading a large file whole with no limiter
+- **When the context crosses 300k tokens** — prints one line suggesting you save state and `/clear`
+- **After an edit to an architectural file** — reminds you to update the documentation
 
-Это важно: Claude в длинных сессиях начинает "забывать" правила, пропускать review, говорить "Готово!" без проверки. Хуки — это страховка.
+This matters: in long sessions Claude starts to "forget" the rules, skip the review, say "Done!" without checking. The hooks are the insurance.
 
-Хуки уже настроены, ничего делать не нужно. Если мешают — можно отключить в `.claude/settings.local.json`:
+The hooks are already configured, there is nothing to do. If they get in the way they can be switched off in `.claude/settings.local.json`:
 ```json
 "disableAllHooks": true
 ```
 
-### Шаг 5: Создать предметного эксперта (опционально, но сильно рекомендуется)
+Details, and how to write your own: [HOOKS.md](HOOKS.md).
 
-Если проект в специфичной области — создай файл `.claude/agents/TEMPLATE-domain-expert.md` (переименуй под свой домен). Опиши:
+### Step 5: Create a domain expert (optional, but strongly recommended)
 
-- Какие сущности в системе и как связаны
-- Бизнес-правила (что можно, что нельзя)
-- Критические потоки (что не должно ломаться)
-- Терминология
+If the project is in a specific field — create a file from `.claude/agents/TEMPLATE-domain-expert.md` (rename it for your domain). Describe:
 
-Пример: для интернет-магазина это будет `02-ecommerce-expert.md` с правилами про заказы, оплату, доставку, возвраты.
+- Which entities exist in the system and how they relate
+- The business rules (what is allowed, what is not)
+- The critical flows (what must not break)
+- The terminology
 
-### Шаг 6: Запустить Claude Code
+Example: for an online shop that would be `02-ecommerce-expert.md`, with the rules about orders, payment, delivery and returns.
+
+### Step 6: Launch Claude Code
 
 ```bash
 cd /path/to/your/project
 claude
 ```
 
-Claude прочитает CLAUDE.md, увидит агентов, и будет работать по правилам проекта.
+Claude will read CLAUDE.md, see the agents, and work by the project's rules.
 
 ---
 
-## Типичные сценарии
+## Typical scenarios
 
-### "Хочу добавить новую фичу"
+### "I want to add a new feature"
 
 ```
 > /orchestrate
-> Нужен эндпоинт для экспорта заказов в Excel с фильтрацией по дате и статусу
+> I need an endpoint that exports orders to Excel, filtered by date and status
 
-Координатор:
-1. Анализирует задачу
-2. Предлагает план (какие файлы, какие агенты)
-3. После одобрения — запускает backend-expert, потом test-expert
-4. В конце — architecture-validator + code-critic
+The coordinator:
+1. Analyses the task
+2. Proposes a plan (which files, which agents)
+3. Once approved — launches backend-expert, then test-expert
+4. At the end — architecture-validator + code-critic
 ```
 
-### "Нашёл баг"
+### "I found a bug"
 
 ```
 > /develop
-> При создании заказа если товар закончился — 500 ошибка вместо нормального сообщения
+> When an order is placed and the product is out of stock — a 500 error instead of a proper message
 
-Backend-expert:
-1. Находит проблемное место
-2. Исправляет
-3. Добавляет обработку ошибки
-4. Code-critic проверяет что fix не сломал другое
+The backend-expert:
+1. Finds the problem spot
+2. Fixes it
+3. Adds error handling
+4. Code-critic checks that the fix did not break anything else
 ```
 
-### "Проверь мой код"
+### "Review my code"
 
 ```
 > /review
 
-Code-critic:
-1. Читает изменения (git diff)
-2. Проверяет по чеклисту: безопасность, производительность, паттерны
-3. Выдаёт вердикт: APPROVE / REQUEST_CHANGES / BLOCK
-4. Если проблемы — описывает конкретно что исправить
+The code-critic:
+1. Reads the changes (git diff)
+2. Goes through the checklist: security, performance, patterns
+3. Gives a verdict: APPROVE / REQUEST_CHANGES / BLOCK
+4. If there are problems — states specifically what to fix
 ```
 
 ---
 
-## Частые вопросы
+## Frequently asked questions
 
-### "Это дорого?"
+### "Is it expensive?"
 
-Claude Code работает через подписку Claude Max ($100/мес) или через API (оплата за токены). Max — безлимит, проще для начала.
+Claude Code works through a Claude Max subscription ($100/month) or through the API (paid per token). Max is unlimited and simpler to start with.
 
-### "А в IDE нельзя?"
+### "Can I not use it in an IDE?"
 
-Claude Code интегрируется с VS Code и JetBrains (PhpStorm, WebStorm) через расширение. Но основная сила — в терминале, где он может выполнять команды.
+Claude Code integrates with VS Code and JetBrains (PhpStorm, WebStorm) through an extension. But its main strength is in the terminal, where it can run commands.
 
-### "Мой проект на другом стеке (не Laravel)"
+### "My project is on a different stack (not Laravel)"
 
-Стартер-пак заточен под Laravel + Vue, но принципы универсальны. Перепиши агентов под свой стек:
-- Python/Django — замени Laravel-правила на Django-правила
-- Node/Express — аналогично
-- Любой стек — архитектурный паттерн, actor-critic, координатор работают везде
+The starter pack is built around Laravel + Vue, but the principles are universal. Rewrite the agents for your stack:
+- Python/Django — replace the Laravel rules with Django rules
+- Node/Express — the same way
+- Any stack — the architectural pattern, actor-critic and the coordinator work anywhere
 
-### "Он не сломает мой код?"
+### "Will it break my code?"
 
-Claude работает в рамках правил из CLAUDE.md. Плюс:
-- Actor-Critic — каждое изменение проходит ревью
-- Architecture Validator — проверяет паттерны
-- Git — всё через коммиты, можно откатить
-- Permissions в settings.local.json — ограничивают какие команды может выполнять
+Claude works within the rules from CLAUDE.md. On top of that:
+- Actor-Critic — every change goes through review
+- Architecture Validator — checks the patterns
+- Git — everything goes through commits, it can be rolled back
+- Permissions in settings.local.json — limit which commands it may run
 
-### "Чем это лучше ChatGPT/Windsurf?"
+### "How is this better than ChatGPT/Windsurf?"
 
-ChatGPT: копируешь код туда-сюда, теряешь контекст, AI не видит проект.
-Windsurf/Cursor: AI видит файл, подсказывает, но не выполняет задачи от начала до конца.
-Claude Code: AI видит весь проект, знает правила, выполняет полный цикл (анализ → код → тесты → ревью), запускает команды, управляет агентами.
+ChatGPT: you copy code back and forth, you lose the context, the AI does not see the project.
+Windsurf/Cursor: the AI sees the file and makes suggestions, but does not carry a task from beginning to end.
+Claude Code: the AI sees the whole project, knows the rules, runs the full cycle (analysis → code → tests → review), runs commands, drives agents.
 
 ---
 
-## Следующие шаги
+## Next steps
 
-1. **Установи Claude Code** и попробуй на тестовом проекте
-2. **Заполни CLAUDE.md** — начни с минимума (описание + стек + структура)
-3. **Попробуй `/develop`** — дай простую задачу и посмотри как работает
-4. **Добавляй правила** — когда Claude делает что-то не так, добавь правило в CLAUDE.md
-5. **Создай предметного эксперта** — опиши бизнес-логику проекта
+1. **Install Claude Code** and try it on a test project
+2. **Fill in CLAUDE.md** — start with the minimum (description + stack + layout)
+3. **Try `/develop`** — give it a simple task and watch how it works
+4. **Keep adding rules** — when Claude does something wrong, add a rule to CLAUDE.md
+5. **Create a domain expert** — describe the project's business logic
 
-Со временем CLAUDE.md станет самым ценным файлом в проекте — полное описание архитектуры, правил и бизнес-логики, которое делает AI-разработку предсказуемой и качественной.
+Over time CLAUDE.md becomes the most valuable file in the project — a full description of the architecture, the rules and the business logic, which is what makes AI development predictable and good.

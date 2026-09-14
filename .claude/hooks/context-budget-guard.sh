@@ -1,24 +1,25 @@
 #!/bin/bash
-# Stop — сторож длины сессии.
+# Stop — a session-length guard.
 #
-# Замер 14.09.2026 (`PITFALLS.md` §1): три самые длинные
-# сессии дают 64 % всего чтения кэша. Сессия стартует с 35–58k токенов и дорастает
-# до 0,8–1,0M; медианный запрос в такой сессии платит за 380–540k. Моделирование
-# на фактическом потоке: порог 300k срезает 61 % контекста и 44 % всего расхода,
-# ценой около 1,8 перезапуска в день.
+# Measured 2026-09-14 (`PITFALLS.md` §1): the three longest sessions account for
+# 64 % of all cache reads. A session starts at 35–58k tokens and grows to 0.8–1.0M;
+# the median request in such a session pays for 380–540k. Simulated on the actual
+# traffic: a 300k threshold cuts 61 % of the context and 44 % of the total spend,
+# at a cost of about 1.8 restarts a day.
 #
-# Полагаться на память человека тут нельзя: статуслайн показывает процент от окна
-# в 1M, и 300k выглядит как «занято всего 30 %». Занятость окна и цена запроса —
-# разные величины. Хук говорит вторую вслух (правило 13).
+# Human memory cannot be relied on here: the status line shows a percentage of a
+# 1M window, and 300k looks like "only 30 % used". Window occupancy and the price
+# of a request are different quantities. The hook says the second one out loud
+# (rule 13).
 #
-# Хук НЕ блокирует и НЕ мешает работать: он только показывает строку владельцу
-# счёта. Решение — сохранить состояние и /clear — принимает человек.
+# The hook does NOT block and does NOT get in the way: it only shows a line to the
+# person paying the bill. The decision — save the state and /clear — is theirs.
 
 set -uo pipefail
 
 INPUT=$(cat)
 
-razobrat() {
+parse() {
     if command -v jq >/dev/null 2>&1; then
         printf '%s' "$INPUT" | jq -r "$1 // empty" 2>/dev/null
     elif command -v python3 >/dev/null 2>&1; then
@@ -27,16 +28,16 @@ razobrat() {
     fi
 }
 
-TRANSCRIPT=$(razobrat '.transcript_path')
-SID=$(razobrat '.session_id')
+TRANSCRIPT=$(parse '.transcript_path')
+SID=$(parse '.session_id')
 [ -n "${TRANSCRIPT:-}" ] && [ -f "$TRANSCRIPT" ] || exit 0
 
 command -v python3 >/dev/null 2>&1 || {
-    printf '⚠️ context-budget-guard: нет python3 — сторож длины сессии НЕ РАБОТАЕТ.\n' >&2
+    printf '⚠️ context-budget-guard: no python3 — the session-length guard IS NOT WORKING.\n' >&2
     exit 0
 }
 
-POROG=300000
+THRESHOLD=300000
 
 CTX=$(python3 - "$TRANSCRIPT" <<'PY' 2>/dev/null
 import json,sys
@@ -53,22 +54,22 @@ print(ctx)
 PY
 )
 [ -n "${CTX:-}" ] && [ "$CTX" -gt 0 ] 2>/dev/null || exit 0
-[ "$CTX" -ge "$POROG" ] || exit 0
+[ "$CTX" -ge "$THRESHOLD" ] || exit 0
 
-# Не пилить одним и тем же: следующая строка — только когда выросло ещё на 100k.
-OTMETKA_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/.state/${SID:-nosession}"
-OTMETKA="${OTMETKA_DIR}/context-warned"
-mkdir -p "$OTMETKA_DIR" 2>/dev/null || true
-PROSHLYJ=0
-[ -f "$OTMETKA" ] && PROSHLYJ=$(cat "$OTMETKA" 2>/dev/null || echo 0)
-[ "$CTX" -ge "$((PROSHLYJ + 100000))" ] || exit 0
-printf '%s' "$CTX" > "$OTMETKA" 2>/dev/null || true
+# Do not nag with the same line: the next one only when it has grown another 100k.
+MARK_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/.state/${SID:-nosession}"
+MARK="${MARK_DIR}/context-warned"
+mkdir -p "$MARK_DIR" 2>/dev/null || true
+PREVIOUS=0
+[ -f "$MARK" ] && PREVIOUS=$(cat "$MARK" 2>/dev/null || echo 0)
+[ "$CTX" -ge "$((PREVIOUS + 100000))" ] || exit 0
+printf '%s' "$CTX" > "$MARK" 2>/dev/null || true
 
 K=$((CTX / 1000))
-TEXT="⚠️ Контекст сессии — ${K}k токенов, порог 300k пройден.
-Каждый следующий запрос оплачивает все ${K}k заново: чтение кэша — 70 % расхода проекта.
-Приём: допиши HANDOFF.md (что сделано, где остановился) → /clear → новая сессия читает его и продолжает.
-Замер и цена: PITFALLS.md"
+TEXT="⚠️ Session context is ${K}k tokens, the 300k threshold has been crossed.
+Every following request pays for all ${K}k again: cache reads are 70 % of this project's spend.
+The move: append to HANDOFF.md (what is done, where you stopped) → /clear → the new session reads it and carries on.
+Measurement and cost: PITFALLS.md"
 
 if command -v jq >/dev/null 2>&1; then
     jq -nc --arg t "$TEXT" '{systemMessage:$t}'

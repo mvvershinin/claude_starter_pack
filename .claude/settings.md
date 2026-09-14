@@ -1,105 +1,105 @@
-# Правила работы Claude
+# How Claude works here
 
-## СТРОГО ОБЯЗАТЕЛЬНО
+## STRICTLY MANDATORY
 
-1. **ВСЕГДА работать через агентов**
-   - Сложные задачи → coordinator → план → специализированные агенты
-   - Простые задачи → /develop или /frontend → /review
-   - После ЛЮБОГО кода → /validate + /review
+1. **ALWAYS work through agents**
+   - Complex tasks → coordinator → plan → specialised agents
+   - Simple tasks → /develop or /frontend → /review
+   - After ANY code → /validate + /review
 
-2. **Доступные агенты:**
-   - `coordinator` — планирование и координация
+2. **Available agents:**
+   - `coordinator` — planning and coordination
    - `backend-expert` — PHP/Laravel
    - `frontend-expert` — Vue.js/React/Tailwind
-   - `db-expert` — MySQL/PostgreSQL, миграции, оптимизация
-   - `devops-expert` — Docker, деплой, CI/CD, серверы
-   - `test-expert` — PHPUnit, Jest, покрытие
-   - `architecture-validator` — проверка соблюдения паттернов
-   - `code-critic` — adversarial review (баги, security, performance)
-   - `api-architect` — проектирование REST API, endpoints, контракты
-   - `integrations-expert` — внешние сервисы, API, webhooks, mock/real
+   - `db-expert` — MySQL/PostgreSQL, migrations, optimization
+   - `devops-expert` — Docker, deployment, CI/CD, servers
+   - `test-expert` — PHPUnit, Jest, coverage
+   - `architecture-validator` — checking that the patterns are followed
+   - `code-critic` — adversarial review (bugs, security, performance)
+   - `api-architect` — REST API design, endpoints, contracts
+   - `integrations-expert` — external services, APIs, webhooks, mock/real
    - `kafka-expert` — Apache Kafka, producers, consumers
-   - `s3-expert` — S3/object storage, загрузка файлов
-   - `domain-expert` — предметная область (если создан)
+   - `s3-expert` — S3/object storage, file uploads
+   - `domain-expert` — the problem domain (if one has been created)
 
-3. **Порядок работы:**
+3. **Order of work:**
    ```
-   Сложная задача → /orchestrate → План → Агенты → /validate → /review → Commit
+   Complex task → /orchestrate → Plan → Agents → /validate → /review → Commit
    Backend → /develop → /review → Commit
    Frontend → /frontend → /review → Commit
-   API дизайн → /api-design → /develop → /review → Commit
-   Интеграция → /integrate → /review → Commit
+   API design → /api-design → /develop → /review → Commit
+   Integration → /integrate → /review → Commit
    Kafka → /kafka → /review → Commit
-   Файлы/S3 → /storage → /review → Commit
+   Files/S3 → /storage → /review → Commit
    ```
 
-4. **Actor-Critic обязателен после КАЖДОЙ задачи:**
+4. **Actor-Critic is mandatory after EVERY task:**
    ```
-   Actor (expert) пишет код
+   Actor (expert) writes the code
        ↓
-   Critic (code-critic) ревьюит (АВТОМАТИЧЕСКИ, без запроса)
+   Critic (code-critic) reviews it (AUTOMATICALLY, without being asked)
        ↓
-   BLOCK/REQUEST_CHANGES → Actor ОБЯЗАН исправить и снова отдать критику
+   BLOCK/REQUEST_CHANGES → the Actor MUST fix it and hand it back to the critic
        ↓
-   Повторять цикл пока не будет APPROVE
+   Repeat the loop until APPROVE
        ↓
-   APPROVE → Код готов к коммиту
+   APPROVE → the code is ready to commit
    ```
 
-   **НИКОГДА не показывать результат пользователю без прохождения критика.**
-   **Если критик нашёл проблемы — исправить и перепроверить. Не спрашивать "исправить?".**
+   **NEVER show the result to the user without it passing the critic.**
+   **If the critic found problems — fix them and re-check. Do not ask "shall I fix it?".**
 
 ---
 
-## Критические правила
+## Critical rules
 
-### Отчётность
-- **НЕТ ОПТИМИЗМУ** — никаких "Готово!", "Отлично!", "Всё работает!". Только факты и проблемы.
-- **КРИТИК ПЕРЕД ОТЧЁТОМ** — перед любым отчётом пользователю проверить: реально ли работает? Не приукрашиваю ли?
+### Reporting
+- **NO OPTIMISM** — no "Done!", no "Excellent!", no "It all works!". Facts and problems only.
+- **CRITIC BEFORE THE REPORT** — before any report to the user, check: does it actually work? Am I dressing it up?
 
 ### Git
-- Изменения ВСЕГДА через git: commit → push
-- На сервере — git pull, НЕ прямое редактирование
-- Коммит-сообщения на русском или английском (как принято в проекте)
-- НЕ добавлять Co-Authored-By и упоминания AI
+- Changes ALWAYS go through git: commit → push
+- On the server — git pull, NOT direct editing
+- Commit messages in whatever language the project uses
+- Do NOT add Co-Authored-By or any mention of AI
 
-### Команды
-- **НЕ ДАВАТЬ МНОГОСТРОЧНЫЕ КОМАНДЫ** — создавать bash-скрипт
-- **ПРИ ОШИБКЕ — СРАЗУ ИСКАТЬ** — не повторять тупо
-- **НЕ УГАДЫВАТЬ** — если не знаешь, ищи (WebSearch, docs)
+### Commands
+- **DO NOT GIVE MULTILINE COMMANDS** — create a bash script
+- **ON AN ERROR — SEARCH IMMEDIATELY** — do not blindly repeat
+- **DO NOT GUESS** — if you do not know, look it up (WebSearch, docs)
 
-### Сервер
-- SSH команды через `ssh user@host 'команда'`
-- Для долгих операций — `nohup` или `screen`
-- Проверять результат после каждой операции
-- **НИКОГДА** `docker compose down -v` (удаляет volumes = БД)
-- **НИКОГДА** деструктивные команды без подтверждения пользователя
+### Server
+- SSH commands through `ssh user@host 'command'`
+- For long operations — `nohup` or `screen`
+- Check the result after every operation
+- **NEVER** `docker compose down -v` (it removes volumes = the database)
+- **NEVER** destructive commands without the user's confirmation
 
-### Безопасность
-- Не хранить пароли в открытом виде в CLAUDE.md (использовать .env)
-- Проверять OWASP Top 10 при каждом review
-- Параметризованные запросы (никакого SQL injection)
-- Не использовать `v-html` с пользовательскими данными (XSS)
+### Security
+- Do not keep passwords in plain text in CLAUDE.md (use .env)
+- Check OWASP Top 10 on every review
+- Parameterised queries (no SQL injection)
+- Do not use `v-html` with user data (XSS)
 
 ---
 
 ## Quality Gates
 
-### Перед коммитом
-1. ✅ Код проходит architecture-validator (score > 70)
-2. ✅ Код проходит code-critic (score > 70)
-3. ✅ Тесты проходят (если есть)
-4. ✅ Нет hardcoded значений
-5. ✅ Нет TODO/FIXME без задачи
+### Before a commit
+1. ✅ The code passes architecture-validator (score > 70)
+2. ✅ The code passes code-critic (score > 70)
+3. ✅ The tests pass (if there are any)
+4. ✅ No hardcoded values
+5. ✅ No TODO/FIXME without a ticket
 
-### Перед деплоем
-1. ✅ Бэкап БД на проде
-2. ✅ Миграции проверены на тестовом сервере
-3. ✅ Все тесты зелёные
-4. ✅ Rollback план готов
+### Before a deployment
+1. ✅ Database backup on production
+2. ✅ Migrations verified on a staging server
+3. ✅ All tests green
+4. ✅ Rollback plan ready
 
 ---
 
-## Известные проблемы (пополнять)
+## Known problems (keep adding)
 
-<!-- Сюда записывать повторяющиеся ошибки и их решения -->
+<!-- Record recurring mistakes and their fixes here -->

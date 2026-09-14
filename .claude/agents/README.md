@@ -1,67 +1,67 @@
 # Claude Code Agents System
 
-Мульти-агентная система для Laravel проектов с обязательным Actor-Critic циклом.
+A multi-agent system for Laravel projects with a mandatory Actor-Critic loop.
 
 ---
 
-## КРИТИЧЕСКИЕ ПРАВИЛА
+## CRITICAL RULES
 
-### 1. ВСЕ СЛОЖНЫЕ ЗАДАЧИ ЧЕРЕЗ КООРДИНАТОРА
+### 1. EVERY COMPLEX TASK GOES THROUGH THE COORDINATOR
 
-Для задач > 3 файлов, новых фич, рефакторинга:
+For tasks touching > 3 files, new features, refactoring:
 ```bash
 /orchestrate
 ```
 
-### 2. CRITIC ПОСЛЕ КАЖДОЙ ЗАДАЧИ — БЕЗ ИСКЛЮЧЕНИЙ
+### 2. CRITIC AFTER EVERY TASK — NO EXCEPTIONS
 
-После написания/изменения кода **ВСЕГДА** автоматически запускается:
+After code is written or changed, the following runs **ALWAYS**, automatically:
 ```bash
-/validate   # проверка архитектуры
-/review     # code review, баги, security
+/validate   # architecture check
+/review     # code review, bugs, security
 ```
 
-**Если критик нашёл проблемы — агент ОБЯЗАН исправить и повторить проверку.**
-**Цикл повторяется до APPROVE. Пользователь получает только проверенный код.**
+**If the critic found problems — the agent MUST fix them and run the check again.**
+**The loop repeats until APPROVE. The user only ever receives reviewed code.**
 
-### 3. ПРЕДМЕТНЫЙ ЭКСПЕРТ
+### 3. DOMAIN EXPERT
 
-Если в проекте есть domain-expert — обращаться к нему при работе с бизнес-логикой. Не принимать решения о бизнес-правилах самостоятельно.
+If the project has a domain-expert — consult it whenever you touch business logic. Do not make business-rule decisions on your own.
 
 ---
 
-## Slash-команды
+## Slash commands
 
-| Команда | Агент | Когда использовать |
-|---------|-------|-------------------|
-| `/orchestrate` | coordinator | Сложные задачи, планирование |
-| `/develop` | backend-expert | Backend код (Laravel) |
-| `/frontend` | frontend-expert | Vue.js/React компоненты |
-| `/api-design` | api-architect | Проектирование REST API |
-| `/integrate` | integrations-expert | Внешние сервисы, API, webhooks |
+| Command | Agent | When to use it |
+|---------|-------|----------------|
+| `/orchestrate` | coordinator | Complex tasks, planning |
+| `/develop` | backend-expert | Backend code (Laravel) |
+| `/frontend` | frontend-expert | Vue.js/React components |
+| `/api-design` | api-architect | REST API design |
+| `/integrate` | integrations-expert | External services, APIs, webhooks |
 | `/kafka` | kafka-expert | Kafka producers/consumers |
-| `/storage` | s3-expert | Файлы, S3, upload/download |
-| `/validate` | architecture-validator | Проверка паттернов |
-| `/review` | code-critic | Code review, баги |
-| `/test` | test-expert | Написание тестов |
+| `/storage` | s3-expert | Files, S3, upload/download |
+| `/validate` | architecture-validator | Pattern compliance check |
+| `/review` | code-critic | Code review, bugs |
+| `/test` | test-expert | Writing tests |
 
 ---
 
-## Быстрый старт
+## Quick start
 
-### Новая фича (сложная)
+### New feature (complex)
 ```bash
 /orchestrate
-# → координатор планирует → запускает агентов → validate → review → APPROVE
+# → the coordinator plans → launches agents → validate → review → APPROVE
 ```
 
-### Простой баг (1-2 файла)
+### Simple bug (1-2 files)
 ```bash
 /develop
-# → fix → автоматически review → если проблемы → fix → review → APPROVE
+# → fix → review automatically → if problems → fix → review → APPROVE
 ```
 
-### Проверка качества
+### Quality check
 ```bash
 /validate
 /review
@@ -69,131 +69,131 @@
 
 ---
 
-## Доступные агенты
+## Available agents
 
-| # | Имя | Модель | Роль | Когда использовать |
-|---|-----|--------|------|-------------------|
-| 0 | **coordinator** | **Opus** | Планировщик | Сложные задачи, декомпозиция |
+| # | Name | Model | Role | When to use it |
+|---|------|-------|------|----------------|
+| 0 | **coordinator** | **Opus** | Planner | Complex tasks, decomposition |
 | 1 | **backend-expert** | **Opus** | Backend | Laravel: Services, Repositories, Controllers |
 | 2 | **frontend-expert** | **Opus** | Frontend | Vue.js/React, Tailwind CSS, Pinia |
-| 3 | **db-expert** | Sonnet | БД | MySQL/PostgreSQL, миграции, оптимизация |
-| 4 | **devops-expert** | Sonnet | DevOps | Docker, деплой, CI/CD, серверы |
-| 5 | **test-expert** | Sonnet | Тесты | PHPUnit, Jest, coverage |
-| 6 | **architecture-validator** | Sonnet | Валидация | Проверка соблюдения паттернов |
-| 7 | **code-critic** | Sonnet | Code review | Adversarial review, баги, security |
-| 8 | **api-architect** | **Opus** | API дизайн | REST API endpoints, контракты |
-| 9 | **integrations-expert** | **Opus** | Интеграции | Внешние сервисы, API, webhooks |
+| 3 | **db-expert** | Sonnet | Database | MySQL/PostgreSQL, migrations, optimization |
+| 4 | **devops-expert** | Sonnet | DevOps | Docker, deployment, CI/CD, servers |
+| 5 | **test-expert** | Sonnet | Tests | PHPUnit, Jest, coverage |
+| 6 | **architecture-validator** | Sonnet | Validation | Checking that patterns are followed |
+| 7 | **code-critic** | Sonnet | Code review | Adversarial review, bugs, security |
+| 8 | **api-architect** | **Opus** | API design | REST API endpoints, contracts |
+| 9 | **integrations-expert** | **Opus** | Integrations | External services, APIs, webhooks |
 | 10 | **kafka-expert** | **Opus** | Kafka | Producers, consumers, schema registry |
-| 11 | **s3-expert** | **Opus** | Файлы | S3, signed URLs, upload/download |
-| — | **domain-expert** | По задаче | Предметная область | Бизнес-логика проекта (создаётся из шаблона) |
+| 11 | **s3-expert** | **Opus** | Files | S3, signed URLs, upload/download |
+| — | **domain-expert** | Task-dependent | Problem domain | The project's business logic (created from the template) |
 
-### Выбор модели
-- **Opus** — генерация кода, координация, сложные решения (дороже, точнее)
-- **Sonnet** — анализ, валидация, тесты (дешевле, быстрее)
+### Choosing the model
+- **Opus** — code generation, coordination, hard decisions (more expensive, more accurate)
+- **Sonnet** — analysis, validation, tests (cheaper, faster)
 
 ---
 
 ## Actor-Critic Pattern
 
-**ОБЯЗАТЕЛЬНО после КАЖДОЙ задачи. Автоматически.**
+**MANDATORY after EVERY task. Automatically.**
 
 ```
-Actor (backend-expert / frontend-expert) создаёт код
+Actor (backend-expert / frontend-expert) produces code
     ↓
-Critic (code-critic) ревьюит (score 0-100)
+Critic (code-critic) reviews it (score 0-100)
     ↓
 < 70 (BLOCK / REQUEST_CHANGES)
-    → Actor ОБЯЗАН исправить
-    → Снова отдаёт критику
-    → Повторять до APPROVE
+    → the Actor MUST fix it
+    → hands it back to the critic
+    → repeat until APPROVE
     ↓
 ≥ 70 (APPROVE)
-    → Код готов к коммиту
-    → Показать пользователю
+    → the code is ready to commit
+    → show it to the user
 ```
 
-**Никогда:**
-- Не показывать код пользователю без прохождения критика
-- Не спрашивать "исправить?" — исправлять самому
-- Не пропускать цикл для "мелких" задач (мелких не бывает)
+**Never:**
+- Never show code to the user without it passing the critic
+- Never ask "shall I fix it?" — fix it yourself
+- Never skip the loop for "small" tasks (there are no small ones)
 
 ---
 
-## Предметный эксперт (Domain Expert)
+## Domain Expert
 
-### Зачем
-Claude знает код, но не знает твой бизнес. Предметный эксперт:
-- Знает сущности и их связи
-- Знает бизнес-правила и ограничения
-- Знает критические потоки и race conditions
-- Говорит на языке домена
+### Why
+Claude knows code, but it does not know your business. The domain expert:
+- Knows the entities and how they relate
+- Knows the business rules and constraints
+- Knows the critical flows and the race conditions
+- Speaks the language of the domain
 
-### Как создать
-1. Скопируй `TEMPLATE-domain-expert.md`
-2. Переименуй: `02-[domain]-expert.md`
-3. Заполни секции: сущности, правила, потоки
-4. Coordinator и другие агенты будут обращаться к нему автоматически
+### How to create one
+1. Copy `TEMPLATE-domain-expert.md`
+2. Rename it: `02-[domain]-expert.md`
+3. Fill in the sections: entities, rules, flows
+4. The coordinator and the other agents will consult it automatically
 
-### Примеры
-- `02-booking-expert.md` — система бронирования
-- `02-ecommerce-expert.md` — интернет-магазин
-- `02-medical-expert.md` — медицинская система
+### Examples
+- `02-booking-expert.md` — a booking system
+- `02-ecommerce-expert.md` — an online shop
+- `02-medical-expert.md` — a medical system
 
 ---
 
-## Архитектура Laravel (ОБЯЗАТЕЛЬНЫЙ паттерн)
+## Laravel architecture (MANDATORY pattern)
 
 ```
 HTTP Request → Controller → FormRequest → DTO → Service → Repository → Model → DB
 ```
 
-### ЗАПРЕЩЕНО
-- ❌ Business logic в Controllers
-- ❌ DB queries в Services (только Repository)
+### FORBIDDEN
+- ❌ Business logic in Controllers
+- ❌ DB queries in Services (Repository only)
 - ❌ Mass assignment ($fillable/$guarded)
-- ❌ try-catch в Controllers
-- ❌ Facades в Services/Repositories
-- ❌ Business logic в Jobs
-- ❌ Хардкод enum-значений
+- ❌ try-catch in Controllers
+- ❌ Facades in Services/Repositories
+- ❌ Business logic in Jobs
+- ❌ Hardcoded enum values
 - ❌ Inline class paths (`new \App\...`)
 - ❌ Generic exceptions
 
-### ОБЯЗАТЕЛЬНО
-- ✅ DTO в FormRequest->toDTO()
-- ✅ Repository для DB access
-- ✅ Service для business logic
-- ✅ Interface для Service/Repository
-- ✅ DI через конструктор
+### MANDATORY
+- ✅ DTO built in FormRequest->toDTO()
+- ✅ Repository for DB access
+- ✅ Service for business logic
+- ✅ Interface for every Service/Repository
+- ✅ DI through the constructor
 - ✅ Eager loading (N+1 prevention)
 - ✅ Nested Resources
-- ✅ Кастомные exceptions
+- ✅ Custom exceptions
 
 ---
 
-## Workflow паттерны
+## Workflow patterns
 
-### Новая фича (Full Stack)
+### New feature (Full Stack)
 ```
 Phase 1 (parallel): db-expert (schema) + coordinator (plan)
 Phase 2: backend-expert (API + services)
 Phase 3: frontend-expert (UI)
 Phase 4: test-expert (tests)
 Phase 5 (parallel): architecture-validator + code-critic
-Phase 6: Исправления по результатам критика → повторная проверка → APPROVE
+Phase 6: fixes from the critic's findings → re-check → APPROVE
 ```
 
-### Исправление бага
+### Bug fix
 ```
 Phase 1: backend-expert / frontend-expert (investigate + fix)
 Phase 2: test-expert (regression test)
-Phase 3: code-critic (review) → fix если нужно → re-review → APPROVE
+Phase 3: code-critic (review) → fix if needed → re-review → APPROVE
 ```
 
-### Рефакторинг
+### Refactoring
 ```
-Phase 1: architecture-validator (текущее состояние)
-Phase 2: backend-expert (рефакторинг)
-Phase 3: test-expert (обновить тесты)
+Phase 1: architecture-validator (current state)
+Phase 2: backend-expert (refactoring)
+Phase 3: test-expert (update the tests)
 Phase 4: code-critic (review) → fix → re-review → APPROVE
 ```
 
@@ -201,34 +201,34 @@ Phase 4: code-critic (review) → fix → re-review → APPROVE
 
 ## Quality Gates
 
-1. **После implementation** → `architecture-validator` (score ≥ 70)
-2. **Перед commit** → `code-critic` (score ≥ 70)
-3. **Если score < 70** → исправить → повторить проверку
-4. **Перед deployment** → `test-expert` (coverage check)
+1. **After implementation** → `architecture-validator` (score ≥ 70)
+2. **Before commit** → `code-critic` (score ≥ 70)
+3. **If score < 70** → fix → run the check again
+4. **Before deployment** → `test-expert` (coverage check)
 
 ---
 
-## Структура файлов
+## File layout
 
 ```
 .claude/
 ├── settings.local.json             # Permissions, hooks
-├── settings.md                     # Правила поведения
+├── settings.md                     # Behaviour rules
 ├── agents/
-│   ├── README.md                   # Этот файл
-│   ├── 00-coordinator.md           # Координатор
+│   ├── README.md                   # This file
+│   ├── 00-coordinator.md           # Coordinator
 │   ├── 01-backend-expert.md        # Laravel backend
 │   ├── 02-frontend-expert.md       # Vue.js/React frontend
 │   ├── 03-db-expert.md             # MySQL/PostgreSQL
-│   ├── 04-devops-expert.md         # Docker, деплой
+│   ├── 04-devops-expert.md         # Docker, deployment
 │   ├── 05-test-expert.md           # PHPUnit, Jest
-│   ├── 06-architecture-validator.md # Проверка паттернов
+│   ├── 06-architecture-validator.md # Pattern compliance
 │   ├── 07-code-critic.md           # Code review
-│   ├── 08-api-architect.md         # REST API дизайн
-│   ├── 09-integrations-expert.md   # Внешние сервисы
+│   ├── 08-api-architect.md         # REST API design
+│   ├── 09-integrations-expert.md   # External services
 │   ├── 10-kafka-expert.md          # Apache Kafka
 │   ├── 11-s3-expert.md             # S3/Object Storage
-│   └── TEMPLATE-domain-expert.md   # Шаблон предметного эксперта
+│   └── TEMPLATE-domain-expert.md   # Domain expert template
 ├── commands/
 │   ├── orchestrate.md
 │   ├── develop.md
@@ -241,7 +241,9 @@ Phase 4: code-critic (review) → fix → re-review → APPROVE
 │   ├── test.md
 │   └── validate.md
 └── hooks/
-    ├── on-every-message.sh         # Напоминание правил
-    ├── check-critic.sh             # Блокировка без review
-    └── generate-wiki.sh            # Напоминание обновить документацию
+    ├── on-every-message.sh         # Injects the rules into every message
+    ├── check-critic.sh             # Blocks Stop when the review is missing
+    ├── bash-output-guard.sh        # Caps the size of Bash output
+    ├── context-budget-guard.sh     # Warns when the session context grows
+    └── generate-wiki.sh            # Reminder to update the documentation
 ```

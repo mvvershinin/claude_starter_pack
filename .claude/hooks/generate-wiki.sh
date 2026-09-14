@@ -1,24 +1,24 @@
 #!/bin/bash
-# Hook: проверяет, затронуты ли архитектурные файлы при Edit/Write,
-# и напоминает обновить документацию.
+# Hook: checks whether an architectural file was touched by Edit/Write,
+# and reminds you to update the documentation.
 #
-# Срабатывает как PostToolUse hook для Edit и Write.
-# Входные данные: JSON с tool_input через stdin.
+# Runs as a PostToolUse hook for Edit and Write.
+# Input: JSON with tool_input on stdin.
 
 set -euo pipefail
 
-# Читаем input из stdin
+# Read the input from stdin
 INPUT=$(cat)
 
-# Извлекаем путь файла из tool_input
+# Extract the file path from tool_input
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 
 if [ -z "$FILE_PATH" ]; then
     exit 0
 fi
 
-# Архитектурные файлы, изменение которых требует обновления документации
-# НАСТРОЙТЕ ПОД СВОЙ ПРОЕКТ
+# Architectural files whose change calls for a documentation update
+# TUNE THIS FOR YOUR PROJECT
 WATCH_PATTERNS=(
     "CLAUDE.md"
     "docker-compose"
@@ -38,12 +38,12 @@ for pattern in "${WATCH_PATTERNS[@]}"; do
 done
 
 if [ "$MATCHED" = true ]; then
-    # Проверяем, не является ли сам файл документацией (избегаем рекурсии)
+    # Check that the file is not documentation itself (avoid recursion)
     if [[ "$FILE_PATH" == *".docs/wiki/"* ]]; then
         exit 0
     fi
 
     cat <<'EOF'
-{"systemMessage":"📝 DOCS: Изменён архитектурный файл. Проверь актуальность документации в .docs/"}
+{"systemMessage":"📝 DOCS: An architectural file changed. Check that the documentation in .docs/ is still accurate."}
 EOF
 fi

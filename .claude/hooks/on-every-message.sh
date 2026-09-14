@@ -1,14 +1,14 @@
 #!/bin/bash
-# Инъекция напоминаний при каждом сообщении пользователя
-# Хук: UserPromptSubmit
-# Назначение: Claude "забывает" правила в длинных сессиях — этот хук напоминает
+# Injects reminders on every user message
+# Hook: UserPromptSubmit
+# Purpose: Claude "forgets" the rules in long sessions — this hook reminds it
 
 cat <<'REMINDER'
-⚡ НАПОМИНАНИЕ (хук on-every-message):
-1. CRITIC — после написания кода ОБЯЗАТЕЛЬНО запусти code-critic. Если score < 70 — исправь и перепроверь. Цикл до APPROVE.
-2. АРХИТЕКТУРА — паттерн Controller → FormRequest → DTO → Service → Repository → Model. Нарушение = баг.
-3. НЕТ ОПТИМИЗМУ — никаких "Готово!", "Отлично!". Только факты и проблемы.
-4. ПРОВЕРЬ СЕБЯ — перед отчётом: реально ли работает то что я говорю?
+⚡ REMINDER (on-every-message hook):
+1. CRITIC — after writing code you MUST run code-critic. If score < 70 — fix it and re-check. Loop until APPROVE.
+2. ARCHITECTURE — the Controller → FormRequest → DTO → Service → Repository → Model pattern. A violation is a bug.
+3. NO OPTIMISM — no "Done!", no "Excellent!". Facts and problems only.
+4. CHECK YOURSELF — before reporting: does what I am claiming actually work?
 REMINDER
 
 exit 0

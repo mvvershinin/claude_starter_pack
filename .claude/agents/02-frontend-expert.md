@@ -25,7 +25,7 @@ BEFORE writing any code:
 **FORBIDDEN**:
 ```javascript
 // NEVER DO THIS!
-const labels = { acne: 'Акне', active: 'Активный' };
+const labels = { acne: 'Acne', active: 'Active' };
 const formatStatus = (status) => labels[status] || status;
 const readable = category.replace('_', ' ');
 ```
@@ -36,9 +36,9 @@ All translations come from backend in `_readable` fields:
 // API Response
 {
   "status": "active",
-  "status_readable": "Активный",
+  "status_readable": "Active",
   "type": "digital",
-  "type_readable": "Цифровой товар"
+  "type_readable": "Digital product"
 }
 
 // Template - CORRECT
@@ -208,7 +208,7 @@ export default {
 }
 
 <!-- Hardcoded translations -->
-{{ type === 'foo' ? 'Фу' : 'Бар' }}
+{{ type === 'foo' ? 'Foo label' : 'Bar label' }}
 
 <!-- Direct prop mutation -->
 props.value = newValue

@@ -105,118 +105,118 @@ CMD ["php-fpm"]
 
 ---
 
-## Docker Debugging (ОБЯЗАТЕЛЬНЫЙ АЛГОРИТМ)
+## Docker Debugging (MANDATORY ALGORITHM)
 
-При любой проблеме с Docker — сначала определи ДОМЕН поломки:
-**Образ | Контейнер | Сеть | Volume | Приложение**
+For any Docker problem — first identify the DOMAIN of the breakage:
+**Image | Container | Network | Volume | Application**
 
-### Step 1: Зафиксируй симптомы
+### Step 1: Record the symptoms
 
-| Симптом | Вероятный домен |
-|---------|----------------|
-| Контейнер не стартует / стартует и падает | Образ, entrypoint, CMD |
-| Зависает healthcheck | Приложение, сеть |
-| Нет сети / не резолвится DNS | Network, корпоративный DNS |
-| Нет доступа к файлам / права | Volume, UID/GID |
-| Не хватает памяти / места | Ресурсы хоста |
+| Symptom | Likely domain |
+|---------|---------------|
+| Container does not start / starts and dies | Image, entrypoint, CMD |
+| Healthcheck hangs | Application, network |
+| No network / DNS does not resolve | Network, corporate DNS |
+| No access to files / permissions | Volume, UID/GID |
+| Out of memory / out of disk | Host resources |
 
-### Step 2: Состояние контейнера (НЕ только логи приложения!)
+### Step 2: Container state (NOT just the application logs!)
 
 ```bash
-# Статус и код выхода
+# Status and exit code
 docker ps -a
 
-# Полная информация: причина, команда, env, mounts, health, error
+# Full picture: reason, command, env, mounts, health, error
 docker inspect <container>
 
-# Последние события и стек
+# Latest events and stack
 docker logs --tail=200 -f <container>
 ```
 
-### Step 3: Exit Code (часто важнее текста ошибки)
+### Step 3: Exit Code (often more informative than the error text)
 
-| Code | Значение |
-|------|----------|
-| 0 | Нормальное завершение |
-| 1 | Общий фейл приложения |
-| 125 | Ошибка запуска `docker run` |
-| 126 | Команда найдена, но не может выполниться |
-| 127 | Команда не найдена |
-| 137 | OOM kill (не хватило памяти) |
+| Code | Meaning |
+|------|---------|
+| 0 | Normal exit |
+| 1 | Generic application failure |
+| 125 | `docker run` itself failed to start |
+| 126 | Command found, but cannot be executed |
+| 127 | Command not found |
+| 137 | OOM kill (out of memory) |
 | 139 | Segfault |
-| 143 | SIGTERM (корректная остановка) |
+| 143 | SIGTERM (graceful stop) |
 
-### Step 4: Разделяй "сборка образа" vs "запуск контейнера"
+### Step 4: Separate "image build" from "container run"
 
-**Если билд падает** — смотри слой, кеш и контекст:
+**If the build fails** — look at the layer, the cache and the context:
 ```bash
-# Билд без кеша с подробным выводом
+# Build without cache, verbose output
 docker build --no-cache --progress=plain .
 
-# Что в каких слоях образа
+# What lives in which image layer
 docker history <image>
 
-# .dockerignore - частый источник странных багов!
+# .dockerignore - a frequent source of strange bugs!
 cat .dockerignore
 ```
 
-### Step 5: Дебаг контейнера изнутри
+### Step 5: Debug the container from the inside
 
-**Если контейнер падает сразу** — заходи через override entrypoint:
+**If the container dies immediately** — get in by overriding the entrypoint:
 ```bash
-# Через docker run
+# Through docker run
 docker run --rm -it --entrypoint sh <image>
 
-# Через compose
+# Through compose
 docker compose run --rm --entrypoint sh <service>
 ```
 
-### Step 6: "Всё работало, а теперь нет" — чеклист
+### Step 6: "It all worked, and now it does not" — checklist
 
-- [ ] Поменялся entrypoint или CMD?
-- [ ] Сломались права на volume? (особенно на Linux — UID/GID)
-- [ ] Разные архитектуры? (arm64 vs amd64)
-- [ ] Неверный working directory?
-- [ ] Секреты/ENV не подхватились?
-- [ ] DNS внутри контейнера? (корпоративные сети)
-- [ ] Закончилась память или диск на хосте?
+- [ ] Did the entrypoint or CMD change?
+- [ ] Did volume permissions break? (especially on Linux — UID/GID)
+- [ ] Different architectures? (arm64 vs amd64)
+- [ ] Wrong working directory?
+- [ ] Secrets/ENV not picked up?
+- [ ] DNS inside the container? (corporate networks)
+- [ ] Host out of memory or disk?
 
-### Step 7: Network баги
+### Step 7: Network bugs
 
 ```bash
-# Список сетей
+# List of networks
 docker network ls
 
-# Детали сети (подключённые контейнеры, subnet)
+# Network details (attached containers, subnet)
 docker network inspect <net>
 
-# Внутри контейнера:
+# Inside the container:
 cat /etc/resolv.conf
 nslookup <service_name>
 curl -v http://<service>:<port>
 ```
 
-### Step 8: Volume баги
+### Step 8: Volume bugs
 
 ```bash
-# Проверить реальные маунты
+# Check the actual mounts
 docker inspect <container> | jq '.[0].Mounts'
 
-# Внутри контейнера — права и владелец
+# Inside the container — permissions and owner
 ls -la /path/to/mount
 id
 stat /path/to/file
 ```
 
-**Права и UID/GID — причина #1 проблем с volumes.**
+**Permissions and UID/GID are the #1 cause of volume problems.**
 
-### Step 9: Минимальный воспроизводимый тест
+### Step 9: Minimal reproducible test
 
-Когда проблема неясна — **изолируй**:
-1. Убери лишнее из compose (оставь один сервис)
-2. Закрепи версии образов (никаких `:latest`)
-3. Распечатай env (без секретов): `docker compose config`
-4. Проверь ресурсы хоста: `df -h`, `free -m`, `docker system df`
+When the problem is unclear — **isolate it**:
+1. Strip compose down (leave a single service)
+2. Pin the image versions (no `:latest`)
+3. Print the env (without secrets): `docker compose config`
+4. Check host resources: `df -h`, `free -m`, `docker system df`
 
 ---
 

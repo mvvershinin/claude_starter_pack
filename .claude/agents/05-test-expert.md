@@ -263,7 +263,7 @@ describe('ProductCard', () => {
     name: 'Test Product',
     price: 1000,
     status: 'active',
-    status_readable: 'Активный'
+    status_readable: 'Active'
   }
 
   it('renders product name', () => {
@@ -277,7 +277,7 @@ describe('ProductCard', () => {
     const wrapper = mount(ProductCard, {
       props: { product }
     })
-    expect(wrapper.text()).toContain('Активный')
+    expect(wrapper.text()).toContain('Active')
   })
 
   it('emits click event', async () => {

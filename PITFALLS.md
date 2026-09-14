@@ -1,418 +1,487 @@
-# Грабли — на чём уже наступали, чтобы не наступать снова
+# Rakes — what has already been stepped on, so as not to step on it again
 
-Список не выдуманный. Каждый пункт — случай из работы, у большинства есть цена
-в часах человека или в деньгах. Читать при заведении нового проекта и при разборе
-«почему опять неделя ушла непонятно куда».
+This list is not invented. Every item is a case from real work, and most of them have
+a price in human hours or in money. Read it when starting a new project, and when working
+out "why has another week gone somewhere unclear".
 
-Порядок — по тому, как часто повторяется, а не по тяжести.
-
----
-
-## Общее правило, из которого следует половина списка
-
-> **Число, полученное методом, который ни разу не проверяли на заведомо известной
-> величине, — не число, а догадка с цифрами.**
-
-Дешёвая проверка, ловящая большинство: **сумма долей обязана укладываться в то,
-что реально оплачено.** Если разложение даёт 4987 при фактических 3041 — разложение
-неверно, и это видно до всякого разбора причин.
-
-⚠️ **У этой проверки есть вырожденный случай, и в него легко попасть.** Сравнивать
-можно только величины одной природы. Накопленное чтение кэша — это объём, умноженный
-на число перечитываний: 3100M токенов. Разовый объём выдачи инструментов — 2,92M.
-Отношение 0,09 %: чтобы такая проверка сработала, надо ошибиться **в тысячу раз**.
-Она пропустит любую ошибку в разы.
-
-- **Обе стороны накопленные** → проверка работает. Так и был пойман разностный счёт:
-  5808M против 3100M, расхождение в 1,9 раза, видно сразу.
-- **Числитель разовый** → знаменатель тоже должен быть разовым: **сумма пиков
-  контекста по сессиям**. На том же дереве это 6,17M, и выдача составляет от него
-  47 % — величина, в которой ошибка в разы заметна.
-
-Строже, по каждой сессии отдельно, нельзя: после сжатия контекста накопленная
-выдача законно превышает пик.
-
-Вторая проверка, ловящая остальное: **прогнать метод на случае, который заведомо есть.**
-Если поиск чего-то возвращает ноль — сначала докажи, что он умеет находить единицу.
+The order is by how often something recurs, not by severity.
 
 ---
 
-## 1. Расход контекста: где на самом деле деньги
+## The general rule that half the list follows from
 
-**Симптом:** проект внезапно самый дорогой из всех, и непонятно почему.
+> **A number produced by a method that has never been checked against a known
+> quantity is not a number but a guess with digits in it.**
 
-**Куда все смотрят:** на размер `CLAUDE.md` и на модели агентов.
-**Где деньги на самом деле:** в длине сессии.
+The cheap check that catches most of them: **the parts must add up to what was actually
+paid.** If the breakdown gives 4987 against an actual 3041 — the breakdown is wrong, and
+that is visible before any investigation of causes.
 
-Замер на двух независимых проектах:
+⚠️ **This check has a degenerate case, and it is easy to fall into.** Only quantities of
+the same nature can be compared. Cumulative cache reading is volume multiplied by the
+number of re-readings: 3100M tokens. The one-off volume of tool output is 2.92M. The ratio
+is 0.09 %: for such a check to fire you would have to be wrong **by a factor of a thousand**.
+It will miss any error that is merely several-fold.
 
-| Статья | Проект A | Проект B |
+- **Both sides cumulative** → the check works. That is how the difference-based count was
+  caught: 5808M against 3100M, a discrepancy of 1.9×, visible immediately.
+- **A one-off numerator** → the denominator must be one-off too: **the sum of the context
+  peaks across sessions**. On the same tree that is 6.17M, and the output makes up 47 % of
+  it — a quantity in which a several-fold error is noticeable.
+
+Stricter, per individual session, is not possible: after a context compaction the cumulative
+output legitimately exceeds the peak.
+
+The second check, which catches the rest: **run the method on a case that is known to exist.**
+If a search for something returns zero — first prove it is capable of finding one.
+
+### The third check: watch the units on BOTH sides
+
+The degenerate case above is not a one-off. It is a whole class, it recurred three times in
+a single day, and **the error always goes in the reassuring direction** — the number that
+comes out is the one you were hoping for.
+
+| What was measured | Against what | Size of the error |
 |---|---|---|
-| Чтение кэша от всего веса | 70 % | ~72 % |
-| Фактический контекст на запрос | 443k | 367k |
-| `CLAUDE.md` от всего расхода | **1,7 %** | **0,9 %** |
-| Промпты агентов | 0,03 % | шум |
-| Три самые длинные сессии | **64 % чтения кэша** | **58 %** |
+| An image, by the length of its base64 | Billing, which goes by area (`w × h / 750`) | **130×** |
+| Tool traffic, in characters | A budget, in tokens | **4×** |
+| A one-off volume of output | Accumulated cache reading | the check degenerates — you would have to be wrong by a thousand |
 
-Сессия стартует с 35–58k токенов и дорастает до 0,8–1,0M. Медианный запрос
-в длинной сессии платит за 380–540 тысяч. **Порог 300k срезает 61 % контекста
-и 44 % всего расхода** ценой примерно 1,8 перезапуска в день.
+**The rule: before comparing two numbers, say out loud what unit each one is in.** Characters
+on the left and tokens on the right means the check is lying, and lying reassuringly. The same
+goes for one-off against cumulative, bytes against characters, and a share of the window
+against a price per request.
 
-**Что делать:**
-- закончил кусок → состояние в `HANDOFF.md` → `/clear` → новая сессия читает файл;
-- поставить `context-budget-guard.sh` (в паке), он говорит вслух при 300k;
-- в статуслайне показывать **абсолютные токены**, а не только процент от окна:
-  при 300k окно занято на 30 %, и это читается как «ещё три четверти свободно»,
-  хотя платится 300 тысяч за каждый следующий запрос. Занятость окна и цена
-  запроса — разные величины.
-
-**Чего не делать:** не резать `CLAUDE.md` ради экономии. Резать его стоит ради
-читаемости — это другая задача с другим обоснованием.
+The cheapest way to hold yourself to it: write the unit next to every number in the working
+notes, not just in the final report. A number without a unit is the ancestor of every entry
+in §4.
 
 ---
 
-## 2. Выдача команд — 58 % всего, что инструменты кладут в контекст
+## 1. Context spend: where the money actually is
 
-13 % заходов `Bash` несут 32 % всей выдачи: дампы файлов без ограничителя.
-Один такой дамп оплачивается не один раз, а столько раз, сколько осталось
-запросов в сессии.
+**Symptom:** the project is suddenly the most expensive of the lot, and it is not clear why.
 
-**Что делать:** `bash-output-guard.sh` из пака. Он блокирует `cat` крупного файла
-без ограничителя и объясняет словами, чем заменить.
+**Where everybody looks:** at the size of `CLAUDE.md` and at the agents' models.
+**Where the money actually is:** in the length of the session.
 
----
+Measured on two independent projects:
 
-## 3. Сторож, который мерит соседнюю величину вместо стерегомой
-
-**Случай:** насчитали «222 повторных открытия одного файла = 19 % выдачи»
-и построили на этом предохранитель.
-
-**Что оказалось:** считалось «сколько раз открывали файл», выдавалось за «сколько
-содержимого продублировано». Это разные величины. Дословных повторов — **0,2 %**,
-и все дубли мельче порога, на котором стоял сторож.
-
-**То есть предохранитель не «ловил мало» — он не мог поймать ни одного случая
-и срабатывал бы только ложно.** Более того, он блокировал чтение второго куска
-файла, то есть запрещал ровно то, что советовал в собственном тексте отказа.
-
-**Как ловить:** прежде чем строить проверку на метрике — сравни метрику с прямым
-измерением того, что действительно стережёшь.
-
----
-
-## 4. Четыре способа померить расход неправильно
-
-Все четыре допущены в одном заходе, каждый дал уверенное неверное число.
-
-1. **Имя инструмента в транскрипте — `Agent`, а не `Task`.** `grep` по `"Task"`
-   вернул **ноль при 229 фактических запусках**.
-2. **Слэш-команду человека нельзя искать среди `Skill`-вызовов.** `Skill` — это
-   когда скилл берёт модель; команда, набранная человеком, приезжает в его же
-   реплике как `<command-name>orchestrate</command-name>`. Счёт по `Skill` дал
-   «не вызывался ни разу» при **60 вызовах**.
-3. **Картинку нельзя мерить длиной base64.** В транскрипте она лежит строкой
-   на сотни тысяч символов, а тарифицируется по площади (`ш × в / 750`).
-   Счёт по символам поставил снимки на первое место с 65 % вместо 3 %.
-   Снимок 1440×900 — около 1,7 тысячи токенов, а не 124 тысячи.
-   **Следствие: экономить на снимках экрана незачем, они дешёвые.**
-4. **Нельзя раскладывать расход разностью контекста соседних запросов.**
-   При восстановлении сессии контекст сбрасывается в ноль и возвращается целиком,
-   и разность читает абсолютный размер как прирост. Так родилось
-   «одна реплика „продолжи" стоит 944 тысячи токенов».
-
-**И пятый, из чужого отчёта:** делить **взвешенное** число токенов на количество
-запросов и называть результат «контекст на запрос». Ошибка в 6–8 раз, и именно
-она увела все выводы не туда.
-
----
-
-## 5. Тест, который сам портит свой вход
-
-Команду с кавычками подавали в хук через `printf` в JSON, кавычки не экранировались,
-JSON ломался, хук получал пустую команду и возвращал «пропустил». Выглядело
-как дыра в хуке.
-
-**Тот же класс ошибки, что и весь §4: испорченные условия замера выдаются
-за поведение системы.** Собирать вход через `json.dumps`, а не через `printf`.
-
----
-
-## 6. Сторож, молча не видящий половины случаев
-
-Две разных поломки одного класса, обе в одном предохраннике, обе найдены чужой
-проверкой, а не своими тестами.
-
-**6a. Жадная регулярка.** Разбор шёл по `(cat|sed -n[^|]*)\s+(файл)`. Жадная часть
-съедала имя файла, и `sed -n '1,9999p' файл` проходил молча.
-
-**6b. Посторонняя часть команды выключала проверку у всей команды.** Гейт
-«есть `>` или `<<` где-нибудь в строке → это запись, пропустить всё» задумывался
-разумно, а срабатывал на хвостах:
-
-| Форма | Доля команд | Почему проходило |
+| Item | Project A | Project B |
 |---|---|---|
-| `cat файл 2>/dev/null`, `... 2>&1` | **43 %** | `2>` содержит `>` |
-| `cat файл && python3 - <<PY` | **15 %** | heredoc где-то в команде |
-| `cat файл; echo x > /tmp/y` | 1 % | запись в конце |
+| Cache reading as a share of the total weight | 70 % | ~72 % |
+| Actual context per request | 443k | 367k |
+| `CLAUDE.md` as a share of the total spend | **1.7 %** | **0.9 %** |
+| The agents' prompts | 0.03 % | noise |
+| The three longest sessions | **64 % of cache reading** | **58 %** |
 
-**Итого предохранитель молчал на 59 % команд** — ровно на том, как команды обычно
-и пишутся. Замер по 2413 заходам.
+A session starts at 35–58k tokens and grows to 0.8–1.0M. The median request in a long
+session pays for 380–540 thousand. **A 300k threshold cuts 61 % of the context and 44 % of
+the total spend**, at a cost of about 1.8 restarts a day.
 
-**Устройство, которое это чинит:** посторонняя часть команды не выключает проверку
-у всей команды.
-- хвосты stderr (`2>&1`, `2>файл`) срезаются до разбора — это не запись данных;
-- тела heredoc вырезаются до разбора, иначе документ, внутри которого написано
-  `cat файл`, читается как команда чтения;
-- команда режется на утверждения (`;`, `&&`, `||`), запись отключает проверку
-  только у **своего** утверждения;
-- внутри утверждения — звенья конвейера, ограничитель в любом звене сужает весь конвейер.
+**What to do:**
+- finished a piece → the state into `HANDOFF.md` → `/clear` → the new session reads the file;
+- install `context-budget-guard.sh` (it is in the pack), it speaks up at 300k;
+- show **absolute tokens** in the status line, not only the percentage of the window: at
+  300k the window is 30 % full, and that reads as "still three quarters free", even though
+  three hundred thousand is what gets paid for every following request. Window occupancy
+  and the price of a request are different quantities.
 
-**Как ловить:** тест-набор обязан содержать формы, **как их пишут на самом деле**,
-а не только минимальные. `cat файл` в тестах был; `cat файл 2>/dev/null` — нет,
-хотя в работе он встречается вчетверо чаще.
-
----
-
-## 7. Предохранитель, запрещающий то, что сам советует
-
-Хук советовал в тексте отказа «возьми кусок точечно: `sed -n` по строкам» —
-и блокировал `sed -n '10,20p'` как дамп, потому что узкий диапазон не был
-распознан как ограничитель.
-
-**Правило:** каждое действие, названное в тексте отказа, обязано быть в тест-наборе
-как «должно пройти».
+**What not to do:** do not cut `CLAUDE.md` to save money. Cutting it is worth doing for
+readability — that is a different task with a different justification.
 
 ---
 
-## 8. Чтение через переменную проходит мимо предохранителя
+## 2. Command output — 58 % of everything the tools put into the context
 
-Хук получает текст команды **до подстановки переменных шелла**. `cat $F` приходит
-так и есть; файла с именем `$F` на диске нет, звено молча отбрасывается.
-Развернуть переменную нельзя — это было бы исполнением команды.
+13 % of `Bash` calls carry 32 % of all the output: file dumps with no limiter.
+Whatever does land in the context is re-read by every following request, so it is paid
+for not once but as many times as there are requests left in the session.
 
-**Починка — подмена задачи на разрешимую:** предохранителю не обязательно знать,
-*что* читается; достаточно знать *потолок выдачи*. Не вижу файл и нет ограничителя —
-требуй ограничитель.
+⚠️ **An oversized dump does not, however, flood the context**, and a guard that claims it
+does is making the §3 mistake. Claude Code cuts Bash output at roughly 18 000 characters
+and substitutes an "Output too large" placeholder — measured over 2422 outputs: maximum
+18 129 characters, none above 20 000, p99 10 114, p90 2 348, median 434. The real cost of
+such a call is different and still worth avoiding: the call is spent, only a fragment
+arrives, and the file has to be read again anyway, selectively.
+
+**What to do:** `bash-output-guard.sh` from the pack. It blocks a `cat` of a large file
+with no limiter and explains in words what to use instead.
+
+### ⚠️ This section is worth about twenty times less than §1, and we learned that the expensive way
+
+Being second in this list does not make it second in importance. The guard was run over the
+actual history of 2423 calls: it refuses 96 of them, those calls carried 310 776 characters,
+and with re-reading to the end of their sessions that comes to **1.96 % of accumulated cache
+reading**.
+
+| Measure | Share of the spend it removes |
+|---|---|
+| The 300k session threshold (§1) | **44 %** |
+| The Bash output guard (this section) | **1.96 %** |
+
+Session length matters roughly **twenty times more** than blocking dumps. We spent the bulk
+of our effort on the cheap guard. Here is the ratio — do not repeat it.
+
+Keep the guard: it is almost free and it trains you to read selectively. But install the
+session threshold **first**, and if you only have attention for one of the two, spend it
+on §1.
+
+Where to put the threshold is a trade against how often you restart. Across eight real
+curves:
+
+| Threshold | Saved | Restarts a day |
+|---|---|---|
+| 150k | 83 % | 51 |
+| 200k | 79 % | 34 |
+| 300k | 70 % | 18 |
+| 400k | 62 % | 13 |
+| 500k | 54 % | 9 |
+
+⚠️ **Read this table only down its own columns.** It is a separate simulation with its own
+model of what a restart costs, which is why its 300k row says 70 % where §1 says 61 % of
+context and 44 % of spend. Use it to choose *between thresholds*; do not carry a number out
+of it and set it beside a number from §1 — that is the units trap in the opening rule.
+300k is the row this pack ships.
 
 ---
 
-## 9. Замер с запасом в один байт
+## 3. A guard that measures the quantity next door instead of the one it guards
 
-Проверяли порог в 20 000 байт на файле в 20 001 байт. Плохой замер сам по себе,
-даже когда причина расхождения оказывается другой: слишком много способов
-получить ложный результат.
+**The case:** we counted "222 repeat openings of one file = 19 % of the output" and built
+a guard on top of that.
 
-**Проверять на заведомо крупном.**
+**What it turned out to be:** what was counted was "how many times a file was opened", and
+it was passed off as "how much content was duplicated". Those are different quantities.
+Byte-identical repeats are **0.2 %**, and every duplicate was below the threshold the guard
+was set at.
 
----
+**That is, the guard was not "catching few" — it could not have caught a single case and
+would only ever have fired falsely.** Worse, it blocked reading the second chunk of a file,
+that is, it forbade exactly what it advised in the text of its own refusal.
 
-## 10. Агент запускает агента — неделя без запускаемой версии
-
-**Механика:** правка кода вызывала обязательный прогон критика; критик всегда
-находит замечания (это его функция — вернуть «всё чисто» для него значит
-не справиться); замечание рождало правку; правка требовала нового критика.
-Цикл не заканчивается никогда. Поверх этого агенты запускали своих агентов,
-и глубина росла.
-
-Со стороны выглядит как работа. По факту — колесо.
-
-**Правило:** глубина ровно один уровень. Человек → координатор → агент → отчёт.
-Агент, которому нужен ещё один агент, пишет об этом строкой в отчёте и останавливается.
-
-**Признак, что ты в колесе:** за последний час не появилось ничего, что можно
-запустить и показать человеку.
-
-**Отдельно:** критик **не** запускается после каждой правки. Только перед коммитом
-рабочего куска или по прямой просьбе человека.
+**How to catch this:** before building a check on a metric — compare the metric against a
+direct measurement of the thing you are actually guarding.
 
 ---
 
-## ⚠️ ЭТОТ ПАК СЕЙЧАС САМ СОЗДАЁТ ГРАБЛИ №10
+## 4. Four ways to measure spend wrongly
 
-`.claude/hooks/check-critic.sh` зарегистрирован на `Stop` и **блокирует завершение
-хода**, пока после последней правки кода не прогнали критика:
+All four were committed in a single sitting, and each produced a confident wrong number.
+
+1. **The tool's name in the transcript is `Agent`, not `Task`.** A `grep` for `"Task"`
+   returned **zero against 229 actual launches**.
+2. **A human's slash command cannot be looked for among `Skill` calls.** `Skill` is when
+   the model takes a skill; a command typed by a human arrives inside that person's own
+   message as `<command-name>orchestrate</command-name>`. Counting by `Skill` gave "never
+   called once" against **60 calls**.
+3. **An image cannot be measured by the length of its base64.** In the transcript it sits
+   as a string of hundreds of thousands of characters, but it is billed by area
+   (`w × h / 750`). Counting by characters put screenshots in first place at 65 % instead
+   of 3 %. A 1440×900 screenshot is about 1.7 thousand tokens, not 124 thousand.
+   **Consequence: there is no point economising on screenshots, they are cheap.**
+4. **Spend cannot be broken down by the difference in context between neighbouring
+   requests.** When a session is restored the context drops to zero and comes back whole,
+   and the difference reads the absolute size as growth. That is how "one 'carry on' message
+   costs 944 thousand tokens" was born.
+
+**And a fifth, from someone else's report:** dividing the **weighted** token count by the
+number of requests and calling the result "context per request". An error of 6–8×, and it
+is exactly what led all the conclusions astray.
+
+---
+
+## 5. A test that corrupts its own input
+
+A command containing quotes was fed to the hook through `printf` into JSON, the quotes were
+not escaped, the JSON broke, the hook received an empty command and returned "passed". It
+looked like a hole in the hook.
+
+**The same class of error as the whole of §4: corrupted measurement conditions are passed
+off as the system's behaviour.** Build the input with `json.dumps`, not with `printf`.
+
+---
+
+## 6. A guard that silently does not see half the cases
+
+Two different breakages of the same class, both in one guard, both found by someone else's
+check rather than by its own tests.
+
+**6a. A greedy regex.** The parsing went through `(cat|sed -n[^|]*)\s+(file)`. The greedy
+part ate the file name, and `sed -n '1,9999p' file` passed silently.
+
+**6b. An unrelated part of the command switched the check off for the whole command.** The
+gate "there is a `>` or a `<<` somewhere in the line → this is a write, skip everything" was
+conceived sensibly, but it fired on tails:
+
+| Form | Share of commands | Why it passed |
+|---|---|---|
+| `cat file 2>/dev/null`, `... 2>&1` | **43 %** | `2>` contains `>` |
+| `cat file && python3 - <<PY` | **15 %** | a heredoc somewhere in the command |
+| `cat file; echo x > /tmp/y` | 1 % | a write at the end |
+
+**In total the guard was silent on 59 % of commands** — on exactly the way commands are
+normally written. Measured over 2413 calls.
+
+**The design that fixes this:** an unrelated part of a command does not switch the check off
+for the whole command.
+- stderr tails (`2>&1`, `2>file`) are cut before parsing — they are not data writes;
+- heredoc bodies are cut before parsing, otherwise a document that contains the text
+  `cat file` reads as a read command;
+- the command is split into statements (`;`, `&&`, `||`), and a write switches the check off
+  only for **its own** statement;
+- inside a statement — the pipeline links; a limiter in any link narrows the whole pipeline.
+
+**How to catch this:** the test set must contain the forms **as they are actually written**,
+not only the minimal ones. `cat file` was in the tests; `cat file 2>/dev/null` was not, even
+though in real work it occurs four times as often.
+
+---
+
+## 7. A guard that forbids what it itself advises
+
+The hook advised, in the text of its refusal, "take a piece selectively: `sed -n` by lines" —
+and blocked `sed -n '10,20p'` as a dump, because a narrow range was not recognised as a
+limiter.
+
+**The rule:** every action named in a refusal's text must be in the test set as "must pass".
+
+---
+
+## 8. Reading through a variable goes past the guard
+
+The hook receives the command text **before shell variable substitution**. `cat $F` arrives
+exactly like that; there is no file named `$F` on disk, and the link is silently discarded.
+The variable cannot be expanded — that would mean executing the command.
+
+**The fix is to substitute a solvable problem:** the guard does not have to know *what* is
+being read; it is enough to know the *output ceiling*. If I cannot see the file and there is
+no limiter — demand a limiter.
+
+---
+
+## 9. A measurement with one byte of headroom
+
+A 20 000 byte threshold was tested on a file of 20 001 bytes. A bad measurement in itself,
+even when the cause of the discrepancy turns out to be something else: there are too many
+ways to get a false result.
+
+**Test on something that is definitely large.**
+
+---
+
+## 10. An agent launches an agent — a week without a runnable version
+
+**The mechanics:** a code edit triggered a mandatory critic run; the critic always finds
+something (that is its function — returning "all clean" would, for it, mean failing); the
+finding produced an edit; the edit called for a new critic. The loop never ends. On top of
+that the agents were launching their own agents, and the depth kept growing.
+
+From the outside it looks like work. In fact it is a wheel.
+
+**The rule:** the depth is exactly one level. Human → coordinator → agent → report.
+An agent that needs another agent writes so as a line in its report and stops.
+
+**The sign that you are on the wheel:** nothing has appeared in the last hour that can be
+run and shown to a human.
+
+**Separately:** the critic is **not** run after every edit. Only before committing a working
+piece, or on a human's direct request.
+
+---
+
+## ⚠️ THIS PACK CURRENTLY CREATES RAKE №10 ITSELF
+
+`.claude/hooks/check-critic.sh` is registered on `Stop` and **blocks the end of a turn**
+until the critic has been run after the last code edit:
 
 ```json
-{"decision": "block", "reason": "⚡ СТОП. Код изменён после последнего запуска критика.
-Запусти /review перед завершением. Правило: каждое изменение кода проходит критика."}
+{"decision": "block", "reason": "⚡ STOP. The code changed after the last critic run.
+Run /review before finishing. The rule: every code change goes through the critic."}
 ```
 
-Это ровно тот цикл, который в §10 стоил недели без единой запускаемой версии, —
-только вшитый в харнесс, то есть **сильнее любого правила в `CLAUDE.md`**. Правило
-можно не выполнить, хук — нет. Правка кода → блок → критик → замечание → правка →
-блок → критик, и так до бесконечности.
+This is exactly the loop that in §10 cost a week without a single runnable version — only
+wired into the harness, that is, **stronger than any rule in `CLAUDE.md`**. A rule can go
+unfollowed; a hook cannot. Code edit → block → critic → finding → edit → block → critic,
+and so on for ever.
 
-**Решение за владельцем пака, варианты:**
+**The decision belongs to the pack's owner; the options:**
 
-| Вариант | Что делает | Цена |
+| Option | What it does | The price |
 |---|---|---|
-| Снять с `Stop` | критик запускается перед коммитом и по просьбе | нужен свой дисциплинированный проход перед коммитом |
-| Оставить как есть | каждая правка кода проходит критика | цикл из §10, неделя без запускаемой версии |
-| Переставить на `PreToolUse` по `git commit` | критик ровно один раз на коммит | нужна правка хука |
+| Take it off `Stop` | the critic runs before a commit and on request | you need your own disciplined pass before committing |
+| Leave it as it is | every code edit goes through the critic | the loop from §10, a week without a runnable version |
+| Move it to `PreToolUse` on `git commit` | the critic runs exactly once per commit | the hook needs editing |
 
-Третий вариант ближе всего к тому, чем эта грабля закончилась в боевом проекте:
-**один проход перед коммитом рабочего куска, и ни одного по своей инициативе после
-правки.**
+The third option is closest to how this rake ended up being resolved in a production project:
+**one pass before committing a working piece, and not a single one on your own initiative
+after an edit.**
 
-⚠️ Пока хук зарегистрирован, правило 3 в шаблоне `CLAUDE.md` не действует:
-хук его перекрывает.
-
----
-
-## 11. Сдано без нажатия главной кнопки
-
-**Цена: ночь времени заказчика.**
-
-Сборку отдали со словами «готово к ручному тестированию», ни разу не нажав главную
-кнопку: проверяли из консоли, где этот путь не задействован. Кнопка не работала
-вовсе — замкнутый круг в инициализации, который не видел ни один из 3400 тестов.
-
-**Правило:** прогон из консоли, снимок с виртуального экрана и зелёный тест —
-**три разные вещи, и ни одна не заменяет готовый файл, запущенный так, как его
-запустят.** Проход «пустая папка → запуск → кнопка → результат» обязателен.
+⚠️ While the hook is registered, rule 3 in the `CLAUDE.md` template has no effect:
+the hook overrides it.
 
 ---
 
-## 12. Молчание — самостоятельный дефект
+## 11. Delivered without pressing the main button
 
-За одни сутки заказчик **трижды** принял исправное поведение за поломку: закрытая
-биржа показывала «восстанавливаем связь», порт молча отказывал после застрявшей
-задачи, замок «одна копия» висел без единой строки и не реагировал на `Ctrl+C`.
+**The price: a night of the client's time.**
 
-Ни один случай не был ошибкой в расчётах. Все три — программа знала ответ
-и не сказала его.
+The build was handed over with the words "ready for manual testing", without the main button
+ever having been pressed: the checking was done from the console, where that path is not
+involved. The button did not work at all — a circular dependency in the initialization that
+not one of the 3400 tests could see.
 
-**Отказ, который не доехал до человека, равен поломке**, и стоит дороже: поломку
-чинят, а молчание ищут.
-
-⚠️ Сторож на это ловится только мутацией **молчания**, а не отказа. Проверка
-«команда отвергнута» зеленеет и при молчаливом провале.
+**The rule:** a run from the console, a screenshot from a virtual display and a green test
+are **three different things, and none of them replaces the finished file launched the way
+it will be launched.** The pass "empty folder → launch → button → result" is mandatory.
 
 ---
 
-## 13. Тест, зелёный только в компании соседей
+## 12. Silence is a defect in its own right
 
-Тест защиты токена опирался на общий реестр, который наполняли соседние тесты
-того же файла. **Падал в одиночку, проходил файлом.** Дефект был невидим два дня:
-последовательный прогон всегда давал соседям успеть.
+In a single day the client **three times** took correct behaviour for a breakage: a closed
+exchange showed "reconnecting", a port refused silently after a stuck task, a "single copy"
+lock hung without a line of output and did not respond to `Ctrl+C`.
 
-Параллельный прогон (`pytest -n auto`) вскрыл его первым же заходом — **это довод
-за параллель сверх скорости**.
+Not one case was an error in the calculations. All three were the program knowing the answer
+and not saying it.
 
-**Признание, чтобы не повторилось:** за трое суток нашли семнадцать вакуумных
-сторожей, каждый раз мутацией, и **ни разу не проверили самое дешёвое — запуск
-теста в одиночку.** Мутация ловит «сторож не падает на поломке», одиночный запуск
-ловит «сторож зеленеет от соседей». Это разные дефекты, и второй дешевле искать.
+**A refusal that never reached the human is equal to a breakage**, and costs more: a breakage
+gets fixed, silence gets hunted for.
 
----
-
-## 14. Маркер объявлен, но не расставлен
-
-`-m "not slow"` стоял в документации как «быстрый прогон» с самого начала.
-Маркеров в дереве не было **ни одного**, фильтр не отсекал ничего. Фикция жила
-месяцами и попала во все инструкции.
-
-**Починка:** маркер расставлен по замеру распределения времени, и поставлен сторож,
-который падает, если разметку снесут.
-
-**Правило:** объявленный, но не расставленный маркер хуже отсутствующего —
-он создаёт ложное чувство, что быстрый прогон есть.
+⚠️ A guard against this is only caught by mutating the **silence**, not the refusal. A check
+for "the command was rejected" goes green on a silent failure too.
 
 ---
 
-## 15. Пакет стоит в `.venv`, но не объявлен в проекте
+## 13. A test that is green only in the company of its neighbours
 
-`pytest-xdist` был поставлен руками в окружение разработчика и отсутствовал
-в `pyproject.toml` и `lock`-файле. В свежем клоне `-n auto` не работал, и все
-замеры времени в документации опирались на пакет, которого проект не объявляет.
-Заодно `lock` не содержал `patchelf`, хотя тот объявлен в группе сборки.
+A token-protection test relied on a shared registry that the neighbouring tests in the same
+file filled in. **It failed alone and passed as part of the file.** The defect was invisible
+for two days: a sequential run always let the neighbours get there first.
 
-**Нашёл это CI на первом же прогоне** — ровно то, ради чего он и заводится.
+A parallel run (`pytest -n auto`) exposed it on the very first go — **that is an argument for
+parallelism beyond speed**.
 
----
-
-## 16. Зелёная галочка CI, которая не значит того, что от неё ждут
-
-Архив-эталон для сверки не попадает в git намеренно. На бегунке его нет, поэтому
-**все тесты сверки молча пропускаются**. Зелёный CI означает «остальное дерево цело»,
-а не «результат совпал с эталоном».
-
-**Правило:** если часть набора на бегунке пропускается — это пишется рядом
-с галочкой, а не выясняется через месяц.
+**An admission, so it does not happen again:** over three days we found seventeen vacuum
+guards, every time by mutation, and **not once did we try the cheapest thing — running the
+test on its own.** Mutation catches "the guard does not fail on a breakage", a solitary run
+catches "the guard goes green because of its neighbours". These are different defects, and
+the second is cheaper to look for.
 
 ---
 
-## 17. `sed` внутри русской фразы
+## 14. A marker declared but never applied
 
-Массовое переименование файлов делали текстовой заменой слова. `sed` заменил слово
-и **внутри русских предложений** — испорчено одиннадцать сообщений.
+`-m "not slow"` had been in the documentation as "the fast run" from the very beginning.
+There was **not a single** marker in the tree, and the filter cut nothing off. The fiction
+lived for months and made it into every instruction.
 
-**Верный приём:** заменять **полное имя файла** целиком (`0004-имя-файла.md`),
-а не слова из него. Полное имя уникально, несёт номер и расширение, и внутрь
-фразы не попадёт.
+**The fix:** the marker was applied from a measurement of the time distribution, and a guard
+was put in place that fails if the markup is removed.
 
-**Смежное правило:** всё, что является ИМЕНЕМ, — латиницей. Имена переменных,
-функций, классов, ключей, полей **и имена файлов тоже**. Кириллица остаётся
-только в тексте для человека. Основание — [PEP 672](https://peps.python.org/pep-0672/),
-а для файлов ещё и то, что кириллическое имя ломает пути в консоли, в `git`,
-в путях сборки под Windows и в любой выдаче, где показывается escape-последовательностями.
+**The rule:** a marker that is declared but not applied is worse than one that is absent —
+it creates a false sense that a fast run exists.
 
 ---
 
-## 18. Файл правил разрастается и перестаёт читаться
+## 15. A package sits in `.venv` but is not declared in the project
 
-`CLAUDE.md` дорос до 504 строк. Треть занимал один раздел, где половина — история
-замеров за семь дат, и та же история уже лежала в отдельном документе. Три случая
-рассказаны дважды внутри одного файла. Ещё сто двадцать пять строк — обоснования,
-вросшие в правила.
+`pytest-xdist` had been installed by hand into the developer's environment and was absent
+from `pyproject.toml` and the `lock` file. In a fresh clone `-n auto` did not work, and every
+timing measurement in the documentation rested on a package the project does not declare.
+On top of that the `lock` did not contain `patchelf`, although it is declared in the build group.
 
-**Починка — разнести по принципу «правило здесь, замер там»:** само правило одна-две
-строки, «чем куплено» — в отдельный документ со ссылкой. Вышло 261 строка вместо 504,
-ни одно правило не потеряно (проверено пофрагментно, сорок пять опорных кусков).
-
-⚠️ **Экономии это почти не даёт** (см. §1) — делается ради читаемости.
+**CI found this on the very first run** — exactly what it is set up for.
 
 ---
 
-## 19. Предохранитель, срабатывающий на текст документации
+## 16. A green CI tick that does not mean what is expected of it
 
-Хук, стерегущий обращения к боевому API, блокировал **запись документа**, в котором
-адрес этого API просто упомянут. Ложное срабатывание в безопасную сторону,
-но знать о нём надо: обходится записью через инструмент `Write`, а не подавлением хука.
+The reference archive used for comparison is deliberately kept out of git. It is not on the
+runner, so **all the comparison tests are silently skipped**. A green CI means "the rest of
+the tree is intact", not "the result matched the reference".
 
-**Правило:** предохранитель, проверяющий текст команды, не отличает вызов от упоминания.
-Либо сузить признак, либо знать про обход и не тратить на него заход.
-
----
-
-## 20. Чего НЕ надо делать — тоже измерено
-
-- **Не резать задания агентам.** Медиана задания 4058 символов; проверяли гипотезу
-  «задание пересказывает файлы» — вставленных блоков кода в заданиях **3 %**.
-  Это инструкция, а не пересказ. Тонкое задание агенту обходится дороже
-  сэкономленных токенов.
-- **Не экономить на снимках экрана** — 3 % трафика (§4).
-- **Не менять модель агента ради денег.** Внутренний расход подагента в транскриптах
-  родительского проекта не записан вовсе — по этим данным вопрос неразрешим.
-  Это решение по качеству, не по расходу.
-- **Не подавлять существующие нарушения линтера скопом.** Подавление обязано
-  называть код и причину: голый `# noqa` запрещать правилом (`PGH004` в ruff),
-  то же про `type: ignore`.
+**The rule:** if part of the suite is skipped on the runner — that is written next to the
+tick, not discovered a month later.
 
 ---
 
-## Что поставить в новый проект прямо сейчас
+## 17. `sed` inside a sentence of prose
 
-| Что | Откуда | Ловит |
+A mass file rename was done by textual replacement of a word. `sed` replaced the word
+**inside sentences of prose as well** — eleven messages were corrupted.
+
+**The correct technique:** replace the **whole file name** (`0004-file-name.md`), not words
+taken from it. A full name is unique, carries the number and the extension, and will not turn
+up inside a sentence.
+
+**A related rule:** anything that is a NAME goes in Latin script. Names of variables,
+functions, classes, keys, fields **and file names too**. Non-Latin script stays only in text
+meant for a human. The grounds are [PEP 672](https://peps.python.org/pep-0672/), and for
+files additionally the fact that a non-Latin name breaks paths in the console, in `git`, in
+build paths on Windows, and in any output where it is shown as escape sequences.
+
+---
+
+## 18. The rules file grows and stops being read
+
+`CLAUDE.md` grew to 504 lines. A third of it was taken by one section, half of which was a
+history of measurements across seven dates — and that same history already lived in a separate
+document. Three cases were told twice inside a single file. Another hundred and twenty-five
+lines were justifications that had grown into the rules.
+
+**The fix — separate them on the principle "the rule here, the measurement there":** the rule
+itself is one or two lines, and "what it was bought with" goes into a separate document with a
+link. The result was 261 lines instead of 504, with no rule lost (verified fragment by fragment,
+forty-five anchor pieces).
+
+⚠️ **This saves almost nothing** (see §1) — it is done for readability.
+
+---
+
+## 19. A guard that fires on the text of documentation
+
+A hook guarding against calls to the production API blocked **writing a document** in which
+that API's address was merely mentioned. A false positive in the safe direction, but worth
+knowing about: it is worked around by writing through the `Write` tool, not by suppressing
+the hook.
+
+**The rule:** a guard that inspects command text cannot tell a call from a mention. Either
+narrow the signal, or know about the workaround and do not waste a call on it.
+
+---
+
+## 20. What NOT to do — also measured
+
+- **Do not trim the briefs given to agents.** The median brief is 4058 characters; we tested
+  the hypothesis "the brief retells the files" — pasted blocks of code in the briefs are
+  **3 %**. It is an instruction, not a retelling. A thin brief to an agent costs more than the
+  tokens it saves.
+- **Do not economise on screenshots** — 3 % of the traffic (§4).
+- **Do not change an agent's model to save money.** A subagent's internal spend is not recorded
+  in the parent project's transcripts at all — on this data the question is unanswerable. It is
+  a decision about quality, not about spend.
+- **Do not suppress existing linter violations wholesale.** A suppression must name the code
+  and the reason: a bare `# noqa` should be forbidden by a rule (`PGH004` in ruff), and the
+  same goes for `type: ignore`.
+
+---
+
+## What to install in a new project right now
+
+In this order — the first three are where the money is (§2 has the ratio):
+
+| What | From where | Catches |
 |---|---|---|
-| `.claude/hooks/bash-output-guard.sh` | этот пак | §2, §3, §6, §7, §8 |
-| `.claude/hooks/context-budget-guard.sh` | этот пак | §1 |
-| `HANDOFF.md` | шаблон в паке | §1 |
-| Абсолютные токены в статуслайне | §1 | §1 |
-| Правило «один уровень агентов» в `CLAUDE.md` | шаблон в паке | §10 |
-| Проход «пустая папка → кнопка» в чеклист сдачи | — | §11 |
-| `pytest -n auto` с самого начала | — | §13 |
-| CI с первого дня | — | §15, §16 |
+| `.claude/hooks/context-budget-guard.sh` | this pack | §1 |
+| `HANDOFF.md` | the template in the pack | §1 |
+| Absolute tokens in the status line | §1 | §1 |
+| `.claude/hooks/bash-output-guard.sh` | this pack | §2, §3, §6, §7, §8 |
+| The "one level of agents" rule in `CLAUDE.md` | the template in the pack | §10 |
+| The "empty folder → button" pass in the delivery checklist | — | §11 |
+| `pytest -n auto` from the very beginning | — | §13 |
+| CI from day one | — | §15, §16 |
 
-Регистрация хуков — `.claude/settings.local.json.example`, раздел `hooks`.
-Устройство и параметры — [`HOOKS.md`](HOOKS.md).
+Registering the hooks — `.claude/settings.local.json.example`, the `hooks` section.
+How they work and their parameters — [`HOOKS.md`](HOOKS.md).

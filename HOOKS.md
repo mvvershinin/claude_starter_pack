@@ -1,137 +1,151 @@
-# Хуки (Hooks) — автоматический контроль Claude
+# Hooks — automatic enforcement on Claude
 
-## Что это
+## What they are
 
-Хуки — это bash-скрипты которые запускаются автоматически в определённые моменты работы Claude Code. Они инжектят текст в контекст Claude или блокируют действия.
+Hooks are bash scripts that run automatically at particular moments in Claude Code's work. They inject text into Claude's context or block actions.
 
-**Зачем:** Claude в длинных сессиях начинает "забывать" правила. Через 10-15 сообщений он может:
-- Пропустить code review
-- Сказать "Готово!" без проверки
-- Нарушить архитектурный паттерн
-- Забыть про обязательные шаги
+**Why:** in long sessions Claude starts to "forget" the rules. After 10-15 messages it can:
+- Skip the code review
+- Say "Done!" without checking
+- Break the architectural pattern
+- Forget a mandatory step
 
-Хуки — это guard rails. Они не заменяют правила в CLAUDE.md, а **напоминают** о них и **блокируют** нарушения.
-
----
-
-## Как работают
-
-### Точки срабатывания (events)
-
-| Event | Когда срабатывает | Что можно сделать |
-|-------|------------------|-------------------|
-| `UserPromptSubmit` | При каждом сообщении пользователя | Инжектировать напоминание в контекст |
-| `Stop` | При завершении сессии | Заблокировать если что-то не сделано |
-| `PreToolUse` | Перед вызовом инструмента | Заблокировать опасное действие |
-| `PostToolUse` | После вызова инструмента | Проверить результат |
-| `SubagentStop` | При завершении работы суб-агента | Проверить результат агента |
-
-### Типы хуков
-
-**Инжекция текста** — хук выводит текст в stdout, Claude видит его как системное сообщение:
-```bash
-#!/bin/bash
-echo "⚡ НАПОМИНАНИЕ: запусти code-critic после кода"
-exit 0
-```
-
-**Блокировка** — хук выводит JSON с `"decision": "block"`, Claude не может продолжить:
-```bash
-#!/bin/bash
-echo '{"decision": "block", "reason": "Код не прошёл review. Запусти /review."}'
-exit 0
-```
+Hooks are guard rails. They do not replace the rules in CLAUDE.md — they **remind** Claude of them and **block** violations.
 
 ---
 
-## Хуки в стартер-паке
+## How they work
+
+### Trigger points (events)
+
+| Event | When it fires | What you can do |
+|-------|---------------|-----------------|
+| `UserPromptSubmit` | On every user message | Inject a reminder into the context |
+| `Stop` | When the session ends | Block if something was not done |
+| `PreToolUse` | Before a tool is called | Block a dangerous action |
+| `PostToolUse` | After a tool is called | Check the result |
+| `SubagentStop` | When a subagent finishes | Check the agent's result |
+
+### Types of hook
+
+**Text injection** — the hook writes text to stdout, and Claude sees it as a system message:
+```bash
+#!/bin/bash
+echo "⚡ REMINDER: run code-critic after writing code"
+exit 0
+```
+
+**Blocking** — the hook writes JSON with `"decision": "block"`, and Claude cannot continue:
+```bash
+#!/bin/bash
+echo '{"decision": "block", "reason": "The code has not been reviewed. Run /review."}'
+exit 0
+```
+
+---
+
+## The hooks in the starter pack
 
 ### 1. on-every-message.sh
 
-**Event:** `UserPromptSubmit` (каждое сообщение)
+**Event:** `UserPromptSubmit` (every message)
 
-**Что делает:** Напоминает Claude про обязательные правила:
-- Code-critic после каждого изменения кода
-- Архитектурный паттерн
-- "Нет оптимизму"
-- Самопроверка перед отчётом
+**What it does:** reminds Claude of the mandatory rules:
+- code-critic after every code change
+- The architectural pattern
+- "No optimism"
+- Self-check before reporting
 
-**Зачем:** Без этого хука Claude через 10 сообщений "забывает" что нужно запускать review. С хуком — напоминание приходит каждый раз. Claude видит его как системную инструкцию и следует ей.
+**Why:** without this hook Claude "forgets" after ten messages that it has to run the review. With the hook the reminder arrives every time. Claude sees it as a system instruction and follows it.
 
 ### 2. check-critic.sh
 
-**Event:** `Stop` (завершение сессии)
+**Event:** `Stop` (the session ending)
 
-**Что делает:**
-1. Смотрит в транскрипт сессии
-2. Находит последнюю правку кода (Edit/Write/NotebookEdit, не считая документации)
-3. Находит последний запуск критика — агента code-critic или architecture-validator, либо команды /review или /validate
-4. Если правка кода позже последнего критика — **блокирует завершение**
+**What it does:**
+1. Looks into the session transcript
+2. Finds the last code edit (Edit/Write/NotebookEdit, not counting documentation)
+3. Finds the last critic run — the code-critic or architecture-validator agent, or the /review or /validate command
+4. If the code edit is later than the last critic — **blocks the session from ending**
 
-**Зачем:** Страховка от ситуации "написал код, сказал готово, ушёл". Claude не сможет завершить сессию без прохождения review.
+**Why:** insurance against "wrote the code, said it was done, walked away". Claude cannot end the session without passing the review.
 
-**Сравнивается порядок, а не факт.** `Stop` срабатывает в конце каждого хода, а транскрипт накопительный на всю сессию. Если проверять «критик запускался хоть раз», то после первого же прогона хук замолкает до конца сессии и пропускает все последующие правки. Поэтому события выписываются в порядке документа, и решает последнее из них: `CODE` последним означает, что код меняли уже после критика.
+**Order is compared, not the mere fact.** `Stop` fires at the end of every turn, while the transcript is cumulative over the whole session. If you check "did the critic run at least once", then after the very first run the hook falls silent for the rest of the session and misses every later edit. So the events are written out in document order and the last one decides: a trailing `CODE` means the code was changed after the critic.
 
-**Ограничение: правки через Bash не видны.** Детекция ловит только `Edit`, `Write` и `NotebookEdit`. Запись файла шеллом — `sed -i`, heredoc, генераторы фреймворка — в транскрипте выглядит как вызов `Bash` и не засчитывается. Закрыть это регулярками нельзя: способов записать файл через шелл больше, чем можно перечислить, а безобидных команд с `>` (логи, временные файлы) слишком много — любой список даст одновременно и пропуски, и ложные срабатывания.
+**Limitation: edits made through Bash are invisible.** The detection only catches `Edit`, `Write` and `NotebookEdit`. Writing a file from the shell — `sed -i`, a heredoc, a framework generator — appears in the transcript as a `Bash` call and is not counted. Regexes cannot close this: there are more ways to write a file from a shell than can be enumerated, and there are far too many harmless commands containing `>` (logs, temporary files) — any list produces both misses and false positives at the same time.
 
-Отсюда следует конфликт с правилом 7 из `CLAUDE.md` («для сложных команд создавать bash-скрипт»): агент, буквально следующий этому правилу, обходит проверку критика. Пока это известное ограничение. Надёжное решение — не угадывать по тексту команды, а сравнивать `git status --porcelain` между `SessionStart` и `Stop`: тогда неважно, каким инструментом сделана правка. Оговорки: не ловит gitignored-файлы и требует обработки случая «дерево было грязным ещё до старта сессии».
+From this follows a conflict with rule 7 in `CLAUDE.md` ("for complex commands, create a bash script"): an agent following that rule literally goes around the critic check. For now this is a known limitation. The reliable fix is not to guess from the command text but to compare `git status --porcelain` between `SessionStart` and `Stop`: then it does not matter which tool made the edit. Caveats: it does not catch gitignored files, and it needs to handle the case where the tree was already dirty before the session started.
 
-**Остаточный вектор.** Запуск `/review` определяется по маркеру команды в сообщении пользователя. Если пользователь сам вставит текст с этим маркером — например, скопирует кусок документации — правка кода будет засчитана как отревьюенная. Отличить вставленный текст от набранной команды нечем: запись слэш-команды в транскрипте не имеет ни одного уникального поля по сравнению с обычным сообщением (проверено). Считаем приемлемым: хук — это самодисциплина агента, а не защита от пользователя, и у пользователя уже есть прямой способ отключить хуки через `disableAllHooks`.
+**The residual vector.** A `/review` run is identified by the command marker in the user's message. If the user themselves pastes text containing that marker — by copying a piece of documentation, say — a code edit will be counted as reviewed. There is nothing to tell pasted text from a typed command: a slash-command record in the transcript has no field at all that is unique compared with an ordinary message (verified). We consider this acceptable: the hook is the agent's self-discipline, not protection against the user, and the user already has a direct way to switch the hooks off through `disableAllHooks`.
 
-**Правки документации не считаются кодом.** Файлы `.md`, `.txt`, `.yml`, `.json`, `.lock` из детекции исключены — гонять критика с PHP/Vue-чеклистом по README бессмысленно и приучает игнорировать хук.
+**Documentation edits do not count as code.** `.md`, `.txt`, `.yml`, `.json` and `.lock` files are excluded from the detection — running the critic with a PHP/Vue checklist over a README is pointless and teaches people to ignore the hook.
 
-**Транскрипт разбирается через `jq`, а не грепается.** Один ход ассистента может содержать несколько вызовов инструментов сразу, и все они лежат в одной строке JSONL. Грепом такую строку можно только принять или отбросить целиком — правка `.php` рядом с правкой README в одном ходу отбрасывалась вместе с ней, и реальное изменение кода становилось невидимым. `jq` проходит по `message.content[]` поэлементно и выдаёт события в порядке документа — поэтому никакой арифметики позиций не нужно, достаточно взять последнее событие. Побочный выигрыш: детекция перестала зависеть от форматирования JSON, тогда как grep по сырым байтам ломался от одного пробела после двоеточия.
+**The transcript is parsed with `jq`, not grepped.** A single assistant turn can contain several tool calls at once, and they all sit on one JSONL line. Grep can only accept or discard such a line whole — an edit to a `.php` file next to an edit to README in the same turn was discarded along with it, and the real code change became invisible. `jq` walks `message.content[]` element by element and emits events in document order — so no position arithmetic is needed, it is enough to take the last event. A side benefit: the detection stopped depending on JSON formatting, whereas a grep over raw bytes broke on a single space after a colon.
 
 ---
 
-⚠️ **`check-critic.sh` и правило 3 в `CLAUDE.md` противоречат друг другу.**
-Хук блокирует завершение хода до прогона критика после каждой правки кода;
-правило 3 это запрещает по замеру (`PITFALLS.md` §10 — неделя без запускаемой
-версии на этом цикле). **Хук сильнее правила.** Решить, что оставить, надо
-до заведения проекта, иначе выбор сделается сам — в пользу хука.
+⚠️ **`check-critic.sh` and rule 3 in `CLAUDE.md` contradict each other.**
+The hook blocks the end of a turn until the critic has run after every code edit;
+rule 3 forbids exactly that, from measurement (`PITFALLS.md` §10 — a week without a
+runnable version on this loop). **The hook is stronger than the rule.** Which one to
+keep has to be decided before the project starts, otherwise the choice makes itself —
+in favour of the hook.
 
 ---
 
 ### 3. bash-output-guard.sh
 
-**Событие:** `PreToolUse`, matcher `Bash`. **Блокирует** (exit 2).
+**Event:** `PreToolUse`, matcher `Bash`. **Blocks** (exit 2).
 
-Не даёт свалить в контекст файл целиком. Замер на двух проектах: выдача `Bash` —
-58 % всего, что инструменты кладут в контекст, и 13 % заходов несут 32 % этой
-выдачи. Лишний дамп оплачивается не один раз, а столько раз, сколько осталось
-запросов в сессии — контекст перечитывается каждым.
+Stops a whole file being dumped into the context. Measured on two projects: `Bash`
+output is 58 % of everything the tools put into the context, and 13 % of the calls
+carry 32 % of that output.
 
-**Два случая отказа:**
-- файл крупнее 20 000 байт читается без ограничителя;
-- файл назван переменной (`cat $F`) и ограничителя нет. Хук видит команду
-  **до подстановки переменных шелла** и развернуть её не может — вместо
-  «какой это файл» требует «ограничь выдачу».
+**What the refusal does NOT claim.** It does not say that reading a 291 KB file puts
+73k tokens into the context — that would be false. Claude Code cuts Bash output at
+roughly 18 000 characters and substitutes an "Output too large" placeholder (measured
+over 2422 outputs: maximum 18 129 characters, none above 20 000, p99 10 114, p90 2 348,
+median 434). The true argument is the stronger one: the call is spent, only a fragment
+reaches the context, and the file has to be read again anyway — selectively this time.
 
-**Пропускает:** узкий диапазон `sed -n` (ширина ≤ 500 строк), `head`, `tail`,
-`wc`, `grep`, `| jq`, запись файлов через heredoc и перенаправление.
-**Явный выход**, если файл нужен целиком: `| head -n 100000`.
+**Two refusal cases:**
+- a file larger than 20 000 bytes is read with no limiter;
+- the file is named by a variable (`cat $F`) and there is no limiter. The hook sees the
+  command **before shell variable substitution** and cannot expand it — so instead of
+  "which file is this" it demands "limit the output".
 
-**Порог 20 000 байт откалиброван под конкретное дерево.** Посмотри распределение
-размеров у себя, прежде чем брать его как есть.
+**It lets through:** a narrow `sed -n` range (width ≤ 500 lines), `head`, `tail`,
+`wc`, `grep`, `| jq`, writing files through a heredoc or a redirect.
+**The explicit way out**, if you really need the whole file: `| head -n 100000`.
 
-⚠️ **Чего в хуке намеренно нет: проверки на повторное чтение файла.** Она была
-и снята по замеру — дословных повторов 0,2 %, и все дубли мельче порога, то есть
-проверка не могла сработать иначе как ложно. Подробности — `PITFALLS.md` §3.
+**The 20 000 byte threshold is calibrated for one particular tree.** Look at the size
+distribution in yours before taking it as it is.
+
+⚠️ **Install this one second.** Measured over 2423 real calls, this guard removes 1.96 % of
+the spend; the 300k session threshold below removes 44 % — about twenty times more. The guard
+is worth keeping because it is nearly free and it trains selective reading, but if you only
+have attention for one hook, make it `context-budget-guard.sh`. The ratio is in
+`PITFALLS.md` §2.
+
+⚠️ **What is deliberately absent from the hook: a repeat-read check.** It existed and was
+removed from measurement — byte-identical repeats were 0.2 %, and every duplicate was
+below the threshold, meaning the check could not have fired except falsely. Details —
+`PITFALLS.md` §3.
 
 ### 4. context-budget-guard.sh
 
-**Событие:** `Stop`. **Ничего не блокирует** — печатает `systemMessage`.
+**Event:** `Stop`. **Blocks nothing** — it prints a `systemMessage`.
 
-Говорит вслух, когда контекст сессии перерос 300k: «допиши `HANDOFF.md` → `/clear`».
-Замер: три самые длинные сессии дают 64 % всего чтения кэша, порог 300k срезает
-61 % контекста и 44 % расхода ценой ~1,8 перезапуска в день.
+It says out loud when the session context has grown past 300k: "append to `HANDOFF.md` → `/clear`".
+Measured: the three longest sessions account for 64 % of all cache reads, and a 300k
+threshold cuts 61 % of the context and 44 % of the spend at a cost of ~1.8 restarts a day.
 
-Не пилит: следующая строка — только когда контекст вырос ещё на 100k. Отметка
-лежит в `.claude/.state/<session_id>/context-warned`.
+It does not nag: the next line comes only when the context has grown another 100k. The
+marker lives in `.claude/.state/<session_id>/context-warned`.
 
-**Дополнить статуслайном.** Процент от окна отвечает не на тот вопрос: при 300k
-он показывает «30 %», и это правда про запас окна, но платится 300 тысяч за каждый
-следующий запрос. Показывать абсолютные токены:
+**Complement it with the status line.** A percentage of the window answers the wrong
+question: at 300k it shows "30 %", and that is true about the window's headroom, but
+three hundred thousand is what gets paid for every following request. Show absolute tokens:
 
 ```bash
 pct=$((current * 100 / size)); k=$((current / 1000))
@@ -139,30 +153,39 @@ if [ "$current" -ge 300000 ]; then c='01;31'; else c='01;36'; fi
 printf "\033[%sm[%dk / %d%%]\033[00m" "$c" "$k" "$pct"
 ```
 
+### 5. generate-wiki.sh
+
+**Event:** `PostToolUse`, matcher `Edit|Write`. **Blocks nothing** — it prints a `systemMessage`.
+
+Watches the paths that an edit to makes the documentation stale (`CLAUDE.md`,
+`docker-compose`, `database/migrations/`, `app/Models/`, `.env.example`, `.docs/`) and
+reminds you to bring `.docs/` back in line. The watch list is at the top of the script —
+tune it for your project.
+
 ---
 
-## Как добавить свой хук
+## How to add your own hook
 
-### Шаг 1: Создать скрипт
+### Step 1: Create the script
 
 ```bash
 # .claude/hooks/my-hook.sh
 #!/bin/bash
 
-# Логика проверки
-echo "⚡ Моё напоминание"
+# The check's logic
+echo "⚡ My reminder"
 exit 0
 ```
 
-### Шаг 2: Сделать исполняемым
+### Step 2: Make it executable
 
 ```bash
 chmod +x .claude/hooks/my-hook.sh
 ```
 
-### Шаг 3: Зарегистрировать в settings
+### Step 3: Register it in the settings
 
-В `.claude/settings.local.json` (проектный) или `~/.claude/settings.json` (глобальный):
+In `.claude/settings.local.json` (per project) or `~/.claude/settings.json` (global):
 
 ```json
 {
@@ -183,151 +206,151 @@ chmod +x .claude/hooks/my-hook.sh
 }
 ```
 
-### Параметры
+### The parameters
 
-- **`matcher`** — регулярка для фильтрации (пустая = срабатывает всегда)
-- **`type`** — всегда `"command"`
-- **`command`** — путь к скрипту (относительно корня проекта)
-- **`timeout`** — таймаут в секундах (хук не должен висеть долго)
+- **`matcher`** — a regex for filtering (empty = always fires)
+- **`type`** — always `"command"`
+- **`command`** — the path to the script (relative to the project root)
+- **`timeout`** — the timeout in seconds (a hook must not hang for long)
 
 ---
 
-## Примеры полезных хуков
+## Examples of useful hooks
 
-### Напоминание про тесты
+### A reminder about tests
 
 ```bash
 #!/bin/bash
-# on-every-message: напоминание про тесты
+# on-every-message: a reminder about tests
 cat <<'EOF'
-⚡ Не забудь: после фичи или фикса — написать тест (/test).
-Покрытие: 100% критические пути, 80% сервисы, 60% общее.
+⚡ Do not forget: after a feature or a fix — write a test (/test).
+Coverage: 100% critical paths, 80% services, 60% overall.
 EOF
 exit 0
 ```
 
-### Блокировка деструктивных команд
+### Blocking destructive commands
 
 ```bash
 #!/bin/bash
-# PreToolUse: блокировка опасных команд
+# PreToolUse: blocking dangerous commands
 INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 
-# Блокируем docker compose down -v
+# Block docker compose down -v
 if echo "$COMMAND" | grep -q "docker compose down -v"; then
-    echo '{"decision": "block", "reason": "⛔ docker compose down -v удаляет volumes (БД). Используй docker compose down без -v."}'
+    echo '{"decision": "block", "reason": "⛔ docker compose down -v removes the volumes (the database). Use docker compose down without -v."}'
     exit 0
 fi
 
-# Блокируем rm -rf /
+# Block rm -rf /
 if echo "$COMMAND" | grep -q "rm -rf /"; then
-    echo '{"decision": "block", "reason": "⛔ rm -rf / заблокирован."}'
+    echo '{"decision": "block", "reason": "⛔ rm -rf / is blocked."}'
     exit 0
 fi
 
 exit 0
 ```
 
-### Проверка git перед push
+### A git check before a push
 
 ```bash
 #!/bin/bash
-# PreToolUse: напоминание перед push
+# PreToolUse: a reminder before a push
 INPUT=$(cat)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 
 if echo "$COMMAND" | grep -q "git push"; then
-    echo "⚡ Перед push: тесты прошли? Review сделан? Архитектура проверена?"
+    echo "⚡ Before the push: did the tests pass? Was the review done? Was the architecture checked?"
 fi
 
 exit 0
 ```
 
-### Напоминание про CLAUDE.md при старте
+### A reminder about CLAUDE.md at the start
 
 ```bash
 #!/bin/bash
-# UserPromptSubmit: при первом сообщении напомнить прочитать CLAUDE.md
-# (сработает на каждое сообщение, но Claude умный — не будет перечитывать каждый раз)
+# UserPromptSubmit: on the first message, remind it to read CLAUDE.md
+# (it will fire on every message, but Claude is smart — it will not re-read it every time)
 cat <<'EOF'
-📋 Прочитай CLAUDE.md если ещё не прочитал. Там архитектура, правила, запреты.
+📋 Read CLAUDE.md if you have not already. It has the architecture, the rules, the prohibitions.
 EOF
 exit 0
 ```
 
 ---
 
-## Отладка хуков
+## Debugging hooks
 
-### Хук не срабатывает?
+### The hook does not fire?
 
-1. Проверь что файл исполняемый: `chmod +x .claude/hooks/my-hook.sh`
-2. Проверь путь в settings — относительно корня проекта
-3. Проверь что `disableAllHooks` НЕ стоит в `true`
-4. Попробуй запустить вручную: `bash .claude/hooks/my-hook.sh`
+1. Check the file is executable: `chmod +x .claude/hooks/my-hook.sh`
+2. Check the path in the settings — it is relative to the project root
+3. Check that `disableAllHooks` is NOT set to `true`
+4. Try running it by hand: `bash .claude/hooks/my-hook.sh`
 
-### Хук ломает работу?
+### The hook breaks the work?
 
-1. Временно отключи: `"disableAllHooks": true` в settings.local.json
-2. Проверь exit code — хук должен возвращать `exit 0`
-3. Проверь timeout — если скрипт долгий, увеличь timeout
-4. Проверь JSON формат для блокировки — должен быть валидный JSON
+1. Switch it off temporarily: `"disableAllHooks": true` in settings.local.json
+2. Check the exit code — the hook should return `exit 0`
+3. Check the timeout — if the script is slow, raise the timeout
+4. Check the JSON format for blocking — it must be valid JSON
 
-### Логирование
+### Logging
 
-Добавь в хук запись в лог:
+Add a log line to the hook:
 ```bash
 echo "$(date): hook triggered" >> /tmp/claude-hooks.log
 ```
 
 ---
 
-## Архитектура хуков
+## The architecture of hooks
 
 ```
-Пользователь вводит сообщение
+The user submits a message
     ↓
-[UserPromptSubmit hooks] → инжектят текст в контекст
+[UserPromptSubmit hooks] → inject text into the context
     ↓
-Claude обрабатывает (видит инжектированный текст)
+Claude processes it (seeing the injected text)
     ↓
-Claude вызывает инструмент (Edit, Bash, etc.)
+Claude calls a tool (Edit, Bash, etc.)
     ↓
-[PreToolUse hooks] → могут заблокировать
+[PreToolUse hooks] → can block
     ↓
-Инструмент выполняется
+The tool runs
     ↓
-[PostToolUse hooks] → проверяют результат
+[PostToolUse hooks] → check the result
     ↓
-Claude завершает работу
+Claude finishes
     ↓
-[Stop hooks] → могут заблокировать завершение
+[Stop hooks] → can block the ending
 ```
 
 ---
 
-## Где хранить хуки
+## Where to keep hooks
 
-- **Проектные** (`.claude/hooks/`) — коммитятся в git, работают для всех кто клонирует проект
-- **Глобальные** (`~/.claude/hooks/`) — работают во всех проектах
+- **Per project** (`.claude/hooks/`) — committed to git, they work for everyone who clones the project
+- **Global** (`~/.claude/hooks/`) — they work in every project
 
-Регистрация:
-- Проектные → `.claude/settings.local.json` (в проекте)
-- Глобальные → `~/.claude/settings.json` (домашняя директория)
+Registration:
+- Per project → `.claude/settings.local.json` (in the project)
+- Global → `~/.claude/settings.json` (the home directory)
 
 ---
 
-## Советы
+## Tips
 
-1. **Хуки должны быть быстрыми** — timeout 5-10 секунд. Не делай в хуках HTTP запросы или тяжёлые проверки.
+1. **Hooks must be fast** — a timeout of 5-10 seconds. Do not make HTTP requests or heavy checks inside a hook.
 
-2. **Не переусложняй** — 2-3 хука достаточно. Один на напоминание, один на блокировку. Если хуков слишком много — Claude начинает "тонуть" в инструкциях.
+2. **Do not overcomplicate** — 2-3 hooks are enough. One for a reminder, one for blocking. If there are too many hooks, Claude starts to drown in instructions.
 
-3. **Текст хука = системная инструкция** — Claude воспринимает вывод хука как инструкцию от системы. Пиши коротко и конкретно. Не "пожалуйста, подумайте о review" а "ЗАПУСТИ /review".
+3. **A hook's text is a system instruction** — Claude takes the hook's output as an instruction from the system. Write it short and concrete. Not "please think about the review" but "RUN /review".
 
-4. **Блокировка vs напоминание** — используй блокировку (`"decision": "block"`) только для критичного. Для остального — просто текст в stdout. Слишком много блокировок = раздражение.
+4. **Blocking vs reminding** — use blocking (`"decision": "block"`) only for what is critical. For everything else — just text on stdout. Too much blocking = irritation.
 
-5. **Хуки не заменяют CLAUDE.md** — они напоминают о правилах, но не содержат сами правила. Правила — в CLAUDE.md и settings.md. Хуки — enforcement.
+5. **Hooks do not replace CLAUDE.md** — they remind Claude of the rules, they do not contain the rules. The rules are in CLAUDE.md and settings.md. Hooks are enforcement.
 
-6. **Тестируй** — запусти хук вручную (`bash .claude/hooks/my-hook.sh`) перед тем как регистрировать. Битый хук может сломать всю сессию.
+6. **Test it** — run the hook by hand (`bash .claude/hooks/my-hook.sh`) before registering it. A broken hook can break the whole session.
